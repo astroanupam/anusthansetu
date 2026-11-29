@@ -1,6 +1,6 @@
 /* Offline cache. build.ps1 stamps the version; use a new -Version for every upload so phones fetch the update.
    GitHub Pages sites of one account share an origin, so only caches with this app's prefix are ever deleted. */
-var VERSION = 'anushthan-setu-v8';
+var VERSION = 'anushthan-setu-v11';
 var CORE = ['./', 'index.html', 'style.css', 'core.js', 'text.js', 'data.js', 'pages.js', 'app.js','manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(CORE.map(function (u) { return new Request(u, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));

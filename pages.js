@@ -62,7 +62,7 @@
       AS.on('festival') ? ui.section(t('h_festival'), '#/festivals', AS.upcoming(AS.cfg.today(), 4).length ? ui.grid(AS.upcoming(AS.cfg.today(), 4).map(ui.festivalCard), 'wide') : ui.empty(t('empty_festival'))) : null,
       ui.sampleVideos(),
       AS.on('darshan') && AS.shownMedia('darshan').length ? ui.section(t('nav_darshan'), '#/live-darshan', h('div', { class: 'banner' }, icon('video', 'big'), h('p', null, t('darshan_intro')))) : null,
-      AS.on('reviews') ? ui.section(t('h_reviews'), null, ui.empty(t('empty_reviews'))) : null);
+      AS.on('reviews') ? ui.testimonials() : null);
     return { title: t('nav_home'), node: h('div', null, hero, body) };
   };
 
@@ -77,7 +77,8 @@
     function draw(q) {
       var needle = q.toLowerCase();
       /* search both languages, so a Hindi screen also finds an English word */
-      var found = base.filter(function (s) { return !needle || [s.name.en, s.name.hi, s.about.en, s.about.hi].join(' ').toLowerCase().indexOf(needle) >= 0; });
+      function words(o) { return Object.keys(o).map(function (x) { return o[x]; }).join(' '); }
+      var found = base.filter(function (s) { return !needle || (words(s.name) + ' ' + words(s.about)).toLowerCase().indexOf(needle) >= 0; });
       count.textContent = t('results', { n: found.length });
       list.textContent = '';
       list.appendChild(found.length ? ui.grid(found.map(serviceCard)) : ui.empty(t('no_results')));
@@ -134,7 +135,7 @@
     function draw(q) {
       var needle = q.toLowerCase();
       var found = AS.data.wiki.filter(function (w) {
-        var text = [w.title.en, w.title.hi, w.summary.en, w.summary.hi].concat(w.body.map(function (b) { return b.en + ' ' + b.hi; })).join(' ').toLowerCase();
+        var text = [w.title, w.summary].concat(w.body).map(function (o) { return Object.keys(o).map(function (x) { return o[x]; }).join(' '); }).join(' ').toLowerCase();
         return !needle || text.indexOf(needle) >= 0;
       });
       list.textContent = '';
@@ -148,6 +149,7 @@
   AS.pages.support = function () {
     return ui.page(t('support_title'), null, ui.note(t('support_contact')),
       h('p', null, h('a', { href: '#/terms', class: 'btn outline small' }, t('rules_disputes_link'))),
+      ui.whatsapp && AS.whatsappLink() ? h('div', null, h('p', null, ui.whatsapp('btn')), h('p', { class: 'muted' }, t('wa_note'))) : null,
       ui.supportForm ? ui.supportForm() : null,
       ui.publicReviews && AS.on('reviews') && AS.ops.publicReviews('service').length ? ui.section(t('h_reviews'), null, ui.reviewCards()) : null,
       [1, 2, 3].map(function (n) { return h('details', { class: 'card faq' }, h('summary', null, t('faq_' + n + 'q')), h('p', null, t('faq_' + n + 'a'))); }),
@@ -488,7 +490,7 @@
   function number(n) { try { return Number(n).toLocaleString('en-IN'); } catch (e) { return String(n); } }
   function dateText(iso) {
     if (!iso) return null;
-    try { return new Date(iso + 'T00:00:00').toLocaleDateString(AS.prefs.lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return iso; }
+    try { return new Date(iso + 'T00:00:00').toLocaleDateString(AS.locale(), { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return iso; }
   }
   function facts(rows) {
     var out = h('dl', { class: 'facts' });
@@ -667,7 +669,7 @@
   function person(c, id) { return cfg.byId(c.professionals, id); }
   function personName(c, id) { var p = person(c, id); return p ? L(p.name) : id; }
   function dateText(iso, withDay) {
-    try { return new Date(iso + 'T00:00:00').toLocaleDateString(AS.prefs.lang === 'hi' ? 'hi-IN' : 'en-IN', withDay ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return iso; }
+    try { return new Date(iso + 'T00:00:00').toLocaleDateString(AS.locale(), withDay ? { weekday: 'short', day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return iso; }
   }
   function languageText(c, ids) {
     return ids.map(function (id) {
@@ -908,7 +910,7 @@
   function option(c, list, id) { var o = cfg.byId(c.lists[list].options, id); return o ? L(o.label) : id; }
   function money(n) { try { return '₹' + Number(n).toLocaleString('en-IN', { maximumFractionDigits: 2 }); } catch (e) { return '₹' + n; } }
   function price(n) { return n > 0 ? money(n) : t('price_quote'); }
-  function dateText(iso) { try { return new Date(iso + 'T00:00:00').toLocaleDateString(AS.prefs.lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return iso; } }
+  function dateText(iso) { try { return new Date(iso + 'T00:00:00').toLocaleDateString(AS.locale(), { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return iso; } }
   function placeText(c, x) { return [x.city ? option(c, 'cities', x.city) : '', x.state ? option(c, 'states', x.state) : ''].filter(Boolean).join(', '); }
   /* web addresses only; anything else is shown as plain text */
   function mapLine(link) {
@@ -1321,7 +1323,7 @@
     var when = m.starts ? new Date(m.starts) : null;
     return h('article', { class: 'card pad media' }, h('h3', null, L(m.name)),
       h('div', { class: 'chips' }, statusChip(m), m.place ? ui.chip(m.place, 'plain') : null),
-      when && !isNaN(when) ? h('p', null, t('starts_at') + ': ' + when.toLocaleString(AS.prefs.lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' })) : null,
+      when && !isNaN(when) ? h('p', null, t('starts_at') + ': ' + when.toLocaleString(AS.locale(), { dateStyle: 'medium', timeStyle: 'short' })) : null,
       m.service && AS.find('services', m.service) ? h('p', { class: 'muted' }, AS.serviceName(m.service)) : null,
       m.note && L(m.note) ? h('p', { class: 'muted' }, L(m.note)) : null,
       ui.player(m.url, L(m.name)));
@@ -1355,7 +1357,7 @@
   /* ---------- festivals ---------- */
   var year = '';
   function dateOf(iso) { return new Date(iso + 'T00:00:00'); }
-  function format(iso, options) { try { return dateOf(iso).toLocaleDateString(AS.prefs.lang === 'hi' ? 'hi-IN' : 'en-IN', options); } catch (e) { return iso; } }
+  function format(iso, options) { try { return dateOf(iso).toLocaleDateString(AS.locale(), options); } catch (e) { return iso; } }
   AS.festivals = function () { return cfg.active().festivals.filter(function (f) { return f.active; }).slice().sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : a.id < b.id ? -1 : 1; }); };
   AS.upcoming = function (today, n) { return AS.festivals().filter(function (f) { return f.date >= today; }).slice(0, n); };
   ui.festivalCard = function (f) {
@@ -1415,7 +1417,7 @@
     var x = fx || cfg.published().policies.fx;
     return x && x.usdInr > 0 ? h('p', { class: 'muted' }, t('fx_note', { rate: x.usdInr }) + (x.sample ? ' (' + t('sample_word') + ')' : x.date ? ' (' + dateText(x.date) + ')' : '')) : null;
   }
-  function dateText(iso) { try { return new Date(String(iso).length > 10 ? iso : iso + 'T00:00:00').toLocaleDateString(AS.prefs.lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return iso; } }
+  function dateText(iso) { try { return new Date(String(iso).length > 10 ? iso : iso + 'T00:00:00').toLocaleDateString(AS.locale(), { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return iso; } }
   AS.dateText = dateText;
   function stateChip(state) { return ui.chip(t('line_' + state), state === 'fixed' ? 'ok' : state === 'quote' ? 'warn' : 'plain'); }
   function statusChip(s) { return ui.chip(t('o_' + s), s === 'refunded' || s === 'partially_confirmed' ? 'plain' : 'warn'); }
@@ -1590,7 +1592,7 @@
     }
 
     blocks.push(h('section', { class: 'section' }, h('h2', null, t('timeline_h')), h('ul', { class: 'lines' }, o.history.map(function (x) {
-      return h('li', null, h('span', null, new Date(x.at).toLocaleString(AS.prefs.lang === 'hi' ? 'hi-IN' : 'en-IN') + ' · ' + t(x.action)), ui.chip(t('o_' + x.status), 'plain'));
+      return h('li', null, h('span', null, new Date(x.at).toLocaleString(AS.locale()) + ' · ' + t(x.action)), ui.chip(t('o_' + x.status), 'plain'));
     }))));
     return ui.page(AS.serviceName(o.service), null, ui.note(t('no_money_note')), msg, blocks,
       h('p', null, h('a', { href: '#/my' }, t('back') + ': ' + t('nav_my'))));
@@ -1653,7 +1655,7 @@
   'use strict';
   var AS = window.AS, h = AS.h, t = AS.t, L = AS.L, ui = AS.ui, cfg = AS.cfg, ops = AS.ops, fin = AS.finance, orders = fin.orders;
 
-  function when(iso) { try { return new Date(iso).toLocaleString(AS.prefs.lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } }
+  function when(iso) { try { return new Date(iso).toLocaleString(AS.locale(), { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } }
   function option(c, list, id) { var o = cfg.byId(c.lists[list].options, id); return o ? L(o.label) : id; }
   function person(id) { var p = cfg.byId(cfg.published().professionals, id); return p ? L(p.name) : id; }
   ui.personName = person;
@@ -1686,17 +1688,28 @@
   function ratingBox(o, subject, act) {
     var title = subject === 'service' ? t('rate_service') : t('rate_person', { name: person(subject) });
     var mine = ops.reviewed(o.no, subject);
-    if (mine) return h('div', { class: 'rating-box' }, h('h3', null, title), h('p', null, '★'.repeat(mine.rating) + ' ' + mine.text), ui.chip(t('rv_' + mine.state), 'plain'));
+    if (mine) return h('div', { class: 'rating-box' }, h('h3', null, title), h('p', null, '★'.repeat(mine.rating) + ' ' + mine.text), ui.chip(t('rv_' + mine.state), 'plain'),
+      mine.home ? h('div', null, h('p', { class: 'muted' }, t(mine.featured ? 'tm_on_home' : 'tm_allowed')),
+        h('button', { type: 'button', class: 'btn outline small', 'data-focus': 'tm-withdraw', onclick: function () { act(ops.withdrawHome(mine.id)); } }, t('tm_withdraw'))) : null);
     var key = o.no + ':' + subject, id = 'rv-' + subject;
     var f = feedback[key] || (feedback[key] = { rating: '', text: '' });
     var rating = h('select', { id: id, 'data-focus': id }, [h('option', { value: '' }, t('choose'))].concat([5, 4, 3, 2, 1].map(function (n) { return h('option', { value: n, selected: f.rating === String(n) }, '★'.repeat(n) + ' ' + t('sat_' + n)); })));
     rating.addEventListener('change', function () { f.rating = rating.value; });
     var text = h('textarea', { id: id + '-text', rows: '2', maxlength: '600' });
     text.value = f.text; text.addEventListener('input', function () { f.text = text.value; });
+    var homeBlock = null;
+    if (subject === 'service') {
+      var allow = h('input', { type: 'checkbox', id: 'tm-allow', 'data-focus': 'tm-allow', checked: !!f.homeConsent });
+      allow.addEventListener('change', function () { f.homeConsent = allow.checked; });
+      var shownAs = h('input', { type: 'text', id: 'tm-name', maxlength: '60', autocomplete: 'off', 'data-focus': 'tm-name' });
+      shownAs.value = f.homeName || ''; shownAs.addEventListener('input', function () { f.homeName = shownAs.value; });
+      homeBlock = h('div', null, h('label', { class: 'check' }, allow, h('span', null, t('tm_consent'))), h('div', { class: 'q' }, h('label', { for: 'tm-name' }, t('tm_show_as')), shownAs));
+    }
     return h('div', { class: 'rating-box' }, h('h3', null, title),
       h('div', { class: 'q count' }, h('label', { for: id }, t('rating_word')), rating), h('div', { class: 'q' }, h('label', { for: id + '-text' }, t('your_words')), text),
+      homeBlock,
       h('button', { type: 'button', class: 'btn small', 'data-focus': 'send-review-' + subject, onclick: function () {
-        var r = ops.addReview(o.no, { subject: subject, rating: f.rating, text: f.text });
+        var r = ops.addReview(o.no, { subject: subject, rating: f.rating, text: f.text, homeConsent: !!f.homeConsent, homeName: f.homeName });
         if (r.ok) delete feedback[key];
         act(r);
       } }, t('send_feedback')));
@@ -1789,6 +1802,30 @@
           h('ul', { class: 'lines' }, k.messages.map(function (m) { return h('li', null, h('span', null, t(m.from === 'staff' ? 'from_team' : 'from_you') + ': ' + m.text)); })),
           k.state !== 'closed' ? h('div', { class: 'reply' }, box, h('button', { type: 'button', class: 'btn small outline', onclick: function () { var r = ops.reply(k.id, { from: 'customer', text: box.value }); if (r.ok) AS.render(true); else message.textContent = t(r.error); } }, t('reply_word'))) : null);
       })) : null);
+  };
+  /* opens a chat with the published business number; the visitor presses Send themselves */
+  AS.whatsappLink = function () {
+    var x = cfg.active().contact;
+    if (!x.show || !AS.waValid(x.whatsapp)) return '';
+    return 'https://wa.me/' + x.whatsapp + '?text=' + encodeURIComponent(L(x.message));
+  };
+  ui.whatsapp = function (cls, label) {
+    var url = AS.whatsappLink();
+    return url ? h('a', { class: cls, href: url, target: '_blank', rel: 'noopener noreferrer', 'aria-label': t('wa_button') }, label || t('wa_button')) : null;
+  };
+  ui.testimonials = function () {
+    var list = ops.testimonials();
+    return ui.section(t('tm_title'), null,
+      list.length ? ui.grid(list.slice(0, 6).map(function (x) {
+        var service = x.service ? AS.serviceName(x.service) : '';
+        return h('figure', { class: 'card pad testimonial' },
+          x.stars ? h('p', { class: 'stars', role: 'img', 'aria-label': t('tm_stars', { n: x.stars }) }, '★'.repeat(x.stars) + '☆'.repeat(5 - x.stars)) : null,
+          h('blockquote', null, L(x.text)),
+          h('figcaption', null, h('strong', null, x.name || t('tm_anonymous')), h('span', { class: 'muted' }, [x.place, service, AS.dateText(x.date)].filter(Boolean).map(function (v) { return ' · ' + v; }).join(''))),
+          ui.chip(t(x.source === 'booking' ? 'tm_from_booking' : 'tm_from_office'), 'plain'),
+          x.source === 'booking' ? ui.chip(t('practice_review'), 'warn') : null);
+      }), 'wide') : ui.empty(t('tm_none')),
+      h('p', null, h('a', { href: '#/my/history' }, t('tm_share'))));
   };
   ui.reviewCards = function () {
     return ui.grid(ops.publicReviews('service').slice(0, 6).map(function (r) {
@@ -1927,7 +1964,7 @@
     return ui.page(t('terms_title'), null, ui.note(t('legal_draft_note')),
       cfg.published().legal.sections.map(function (s) { return h('section', { class: 'card pad section', id: 'terms-' + s.id }, h('h2', null, L(s.title)), body(s)); }),
       h('p', null, h('a', { href: '#/support', class: 'btn' }, t('raise_complaint'))),
-      record ? h('div', { class: 'section' }, h('p', { class: 'muted' }, t('agreed_on', { date: new Date(record.at).toLocaleString(AS.prefs.lang === 'hi' ? 'hi-IN' : 'en-IN'), version: record.version })),
+      record ? h('div', { class: 'section' }, h('p', { class: 'muted' }, t('agreed_on', { date: new Date(record.at).toLocaleString(AS.locale()), version: record.version })),
         h('button', { type: 'button', class: 'btn outline small', onclick: function () { if (window.confirm(t('confirm_withdraw'))) { legal.withdraw(); AS.render(false); window.scrollTo(0, 0); } } }, t('withdraw_agreement'))) : null);
   };
 
@@ -1957,7 +1994,7 @@
 (function () {
   'use strict';
   var AS = window.AS, h = AS.h, t = AS.t, L = AS.L, ui = AS.ui, cfg = AS.cfg, ops = AS.ops, fin = AS.finance, orders = fin.orders, partners = AS.partners, agreement = AS.agreement;
-  function when(iso) { try { return new Date(iso).toLocaleString(AS.prefs.lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } }
+  function when(iso) { try { return new Date(iso).toLocaleString(AS.locale(), { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } }
   function option(list, id) { var o = cfg.byId(cfg.published().lists[list].options, id); return o ? L(o.label) : id; }
   function facts(rows) { return h('dl', { class: 'facts' }, rows.filter(Boolean).map(function (r) { return h('div', null, h('dt', null, r[0]), h('dd', null, r[1])); })); }
   function tiles(rows) { return ui.grid(rows.map(function (x) { return h('div', { class: 'card kpi' }, h('b', null, x[1]), h('span', null, x[0])); }), 'four'); }
@@ -2115,7 +2152,176 @@
     return { title: t('ag_title') + ' ' + o.no, node: node };
   };
   /* before anyone signs, the timing words are filled from the current settings */
-  function ops_fill(section) { return AS.legal.fill(L(section.body)); }
+  function ops_fill(section) { return AS.legal.shownText(section); }
+})();
+
+;
+/* ===== registration-pages.js ===== */
+/* The applicant's side: choose a form, fill it, send it, and follow its status. */
+(function () {
+  'use strict';
+  var AS = window.AS, h = AS.h, t = AS.t, L = AS.L, ui = AS.ui, reg = AS.reg;
+  var work = {};
+  var ICONS = { acharya: 'person', priest: 'diya', hotel: 'hotel', taxi: 'car', samagri: 'list', temple: 'temple' };
+
+  function when(iso) { try { return new Date(iso).toLocaleString(AS.locale(), { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } }
+  function stateChip(s) { return ui.chip(t('rs_' + s), s === 'approved' ? 'ok' : s === 'rejected' || s === 'suspended' ? 'warn' : 'plain'); }
+  ui.regState = stateChip;
+  function session(kind) { return work[kind] || (work[kind] = { answers: {}, declared: {}, errors: {}, editing: '', message: '', sent: '' }); }
+  reg.session = session;
+  reg.resetSessions = function () { work = {}; };
+
+  function errorText(key, f) { return t(key, { min: f && f.min !== undefined ? f.min : 0, max: f && f.max !== undefined ? f.max : 100000000 }); }
+
+  /* one input; "box" is the object that holds the answer */
+  function control(f, box, key, id, errorKey, s, redraw) {
+    var bad = s.errors[errorKey];
+    var label = [L(f.label), f.required ? h('span', { class: 'req', title: t('required') }, ' *') : null];
+    var errorNode = bad ? h('p', { class: 'error', id: id + '-err' }, errorText(bad, f)) : null;
+    if (f.type === 'single' || f.type === 'multi' || f.type === 'yesno') {
+      var options = reg.options(f), multi = f.type === 'multi';
+      if (multi) {
+        return h('fieldset', { class: 'q' }, h('legend', null, label), h('div', { class: 'ticks' }, options.map(function (o) {
+          var el = h('input', { type: 'checkbox', checked: [].concat(box[key] || []).indexOf(o.id) >= 0, 'data-focus': id + '-' + o.id });
+          el.addEventListener('change', function () {
+            var next = [].concat(box[key] || []).filter(function (v) { return v !== o.id; });
+            if (el.checked) next.push(o.id);
+            box[key] = next;
+          });
+          return h('label', { class: 'tick' }, el, h('span', null, L(o.label)));
+        })), errorNode);
+      }
+      var select = h('select', { id: id, 'data-focus': id, 'aria-invalid': bad ? 'true' : null },
+        h('option', { value: '' }, t('choose')), options.map(function (o) { return h('option', { value: o.id, selected: box[key] === o.id }, L(o.label)); }));
+      select.addEventListener('change', function () { box[key] = select.value; if (redraw) AS.render(true); });
+      return h('div', { class: 'q' }, h('label', { for: id }, label), select, errorNode);
+    }
+    var attrs = { id: id, 'data-focus': id, autocomplete: 'off', 'aria-invalid': bad ? 'true' : null };
+    var input;
+    if (f.type === 'longtext') { attrs.rows = '3'; attrs.maxlength = '1500'; input = h('textarea', attrs); }
+    else {
+      attrs.type = { date: 'date', time: 'time', email: 'email', phone: 'tel' }[f.type] || 'text';
+      if (f.type === 'integer') attrs.inputmode = 'numeric';
+      if (f.type === 'decimal') attrs.inputmode = 'decimal';
+      attrs.maxlength = '200';
+      input = h('input', attrs);
+    }
+    input.value = box[key] === undefined ? '' : box[key];
+    input.addEventListener('input', function () { box[key] = input.value; });
+    return h('div', { class: 'q' }, h('label', { for: id }, label), input, errorNode);
+  }
+
+  function tableBlock(f, s) {
+    var rows = s.answers[f.id] || (s.answers[f.id] = [{}]);
+    var columns = f.columns.filter(function (c) { return c.active; });
+    return h('fieldset', { class: 'q reg-table' }, h('legend', null, L(f.label), f.required ? h('span', { class: 'req' }, ' *') : null),
+      s.errors[f.id] ? h('p', { class: 'error' }, t(s.errors[f.id])) : null,
+      rows.map(function (row, i) {
+        return h('div', { class: 'card pad reg-row' }, h('div', { class: 'section-head' }, h('strong', null, t('reg_row', { n: i + 1 })),
+          rows.length > 1 ? h('button', { type: 'button', class: 'btn outline small', 'data-focus': 'row-remove-' + f.id + '-' + i, onclick: function () {
+            rows.splice(i, 1); s.errors = {}; AS.render(true);
+          } }, t('remove')) : null),
+          h('div', { class: 'reg-cells' }, columns.map(function (c) { return control(c, row, c.id, 'r-' + f.id + '-' + i + '-' + c.id, f.id + '.' + i + '.' + c.id, s); })));
+      }),
+      h('button', { type: 'button', class: 'btn outline small', 'data-focus': 'row-add-' + f.id, disabled: rows.length >= 40, onclick: function () { rows.push({}); AS.render(true); } }, t('reg_add_row')));
+  }
+
+  function formPage(kind, editId) {
+    var form = reg.form(kind);
+    if (!form || !form.active) return null;
+    var s = session(kind);
+    if (s.sent) {
+      var sent = s.sent;
+      return ui.page(L(form.name), null, h('div', { class: 'card pad' }, h('h2', null, t('reg_received')), h('p', null, t('reg_reference', { id: sent })), h('p', { class: 'note bad' }, t('reg_demo')),
+        h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#/register/status/' + sent, onclick: function () { delete work[kind]; } }, t('reg_see_status')),
+          h('button', { type: 'button', class: 'btn outline', 'data-focus': 'reg-again', onclick: function () { delete work[kind]; AS.render(false); } }, t('reg_another')))));
+    }
+    /* a field that opens other fields redraws the form when it changes */
+    var openers = {};
+    reg.fields(form).forEach(function (f) { if (f.showIf) openers['$' + f.showIf.field] = true; });
+    var message = h('p', { class: 'error', role: 'alert' }, s.message ? t(s.message) : '');
+    var sections = form.sections.map(function (section, n) {
+      var visible = section.fields.filter(function (f) { return reg.shown(f, s.answers); });
+      if (!visible.length) return null;
+      return h('section', { class: 'card pad section wizard' }, h('h2', null, (n + 1) + '. ' + L(section.title)),
+        visible.map(function (f) { return f.type === 'table' ? tableBlock(f, s) : control(f, s.answers, f.id, 'r-' + f.id, f.id, s, !!openers['$' + f.id]); }));
+    });
+    function declaration(key) {
+      var el = h('input', { type: 'checkbox', checked: !!s.declared[key], 'data-focus': 'decl-' + key });
+      el.addEventListener('change', function () { s.declared[key] = el.checked; });
+      return h('label', { class: 'check' }, el, h('span', null, t('decl_' + key)));
+    }
+    return ui.page(t('reg_form_title', { name: L(form.name) }), L(form.about),
+      h('p', { class: 'note bad' }, t('reg_demo')), ui.note(t('reg_privacy')),
+      s.editing ? h('p', { class: 'note' }, t('reg_correcting', { id: s.editing })) : null,
+      sections,
+      h('section', { class: 'card pad section' }, h('h2', null, t('reg_declare_h')), reg.DECLARATIONS.map(declaration), h('p', null, h('a', { href: '#/terms' }, t('read_terms'))),
+        message,
+        h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', 'data-focus': 'reg-send', onclick: function () {
+          var r = reg.submit(kind, s.answers, s.declared, s.editing || undefined);
+          if (!r.ok) {
+            s.errors = r.errors || {}; s.message = r.error;
+            AS.render(true);
+            var first = document.querySelector('[aria-invalid="true"], .q .error');
+            if (first && first.scrollIntoView) first.scrollIntoView({ block: 'center' });
+            return;
+          }
+          work[kind] = { answers: {}, declared: {}, errors: {}, editing: '', message: '', sent: r.record.id };
+          AS.render(false); window.scrollTo(0, 0);
+        } }, t('reg_send')),
+          h('button', { type: 'button', class: 'btn outline', 'data-focus': 'reg-clear', onclick: function () { if (window.confirm(t('reg_confirm_clear'))) { delete work[kind]; AS.render(false); } } }, t('reg_clear')))),
+      h('p', null, h('a', { href: '#/register' }, t('back') + ': ' + t('reg_title'))));
+  }
+
+  /* the answers laid out for reading and printing */
+  ui.regAnswers = function (record) {
+    var form = reg.form(record.kind);
+    if (!form) return null;
+    return form.sections.map(function (section) {
+      var given = section.fields.filter(function (f) { return Object.prototype.hasOwnProperty.call(record.answers, f.id); });
+      if (!given.length) return null;
+      return h('section', { class: 'section' }, h('h3', null, L(section.title)),
+        h('dl', { class: 'facts' }, given.filter(function (f) { return f.type !== 'table'; }).map(function (f) { return h('div', null, h('dt', null, L(f.label)), h('dd', null, reg.answerText(f, record.answers[f.id]))); })),
+        given.filter(function (f) { return f.type === 'table'; }).map(function (f) {
+          return h('div', null, h('h4', null, L(f.label)), record.answers[f.id].map(function (row, i) {
+            return h('div', { class: 'card pad reg-row' }, h('strong', null, t('reg_row', { n: i + 1 })), h('dl', { class: 'facts' }, f.columns.filter(function (c) { return Object.prototype.hasOwnProperty.call(row, c.id); }).map(function (c) { return h('div', null, h('dt', null, L(c.label)), h('dd', null, reg.answerText(c, row[c.id]))); })));
+          }));
+        }));
+    });
+  };
+
+  function statusPage(id) {
+    var r = reg.get(id);
+    if (!r) return null;
+    var form = reg.form(r.kind);
+    return ui.page(t('reg_status_title', { id: r.id }), null,
+      h('div', { class: 'card pad' }, h('div', { class: 'chips' }, stateChip(r.state), ui.chip(L(form.name), 'plain')), h('p', null, t('rsn_' + r.state)), r.reason ? h('p', { class: 'note bad' }, t('reason_word') + ': ' + r.reason) : null,
+        r.state === 'more_info' ? h('button', { type: 'button', class: 'btn', 'data-focus': 'reg-correct', onclick: function () {
+          var s = { answers: JSON.parse(JSON.stringify(r.answers)), declared: {}, errors: {}, editing: r.id, message: '', sent: '' };
+          work[r.kind] = s; location.hash = '#/register/' + r.kind;
+        } }, t('reg_correct')) : null),
+      h('div', { class: 'card pad section' }, ui.regAnswers(r)),
+      h('div', { class: 'card pad section' }, h('h2', null, t('timeline_h')), h('ul', { class: 'lines' }, r.history.map(function (x) { return h('li', null, h('span', null, when(x.at) + ' · ' + t(x.action)), stateChip(x.state)); }))),
+      h('div', { class: 'actions noprint' }, h('button', { type: 'button', class: 'btn outline', onclick: function () { window.print(); } }, t('print')),
+        h('button', { type: 'button', class: 'btn outline', 'data-focus': 'reg-delete', onclick: function () { if (window.confirm(t('reg_confirm_delete'))) { reg.remove(r.id); location.hash = '#/register'; } } }, t('reg_delete'))),
+      h('p', null, h('a', { href: '#/register' }, t('back') + ': ' + t('reg_title'))));
+  }
+
+  AS.pages.register = function (arg, third) {
+    if (arg === 'status') return third ? statusPage(third) : null;
+    if (third) return null;
+    if (arg) return formPage(arg);
+    var mine = reg.all();
+    return ui.page(t('reg_title'), t('reg_intro'),
+      h('p', { class: 'note bad' }, t('reg_demo')),
+      ui.grid(reg.forms().map(function (f) { return ui.tile(ICONS[f.id] || 'person', L(f.name), L(f.about), '#/register/' + f.id); })),
+      ui.section(t('reg_other_h'), null, h('p', null, h('a', { class: 'btn outline', href: '#/booking-partners' }, t('bp_title')))),
+      ui.section(t('reg_how_h'), null, h('ol', { class: 'card pad' }, [1, 2, 3, 4].map(function (n) { return h('li', null, t('reg_how' + n)); }))),
+      ui.section(t('reg_mine'), null, mine.length ? h('ul', { class: 'lines card pad' }, mine.map(function (r) {
+        var form = reg.form(r.kind);
+        return h('li', null, h('a', { href: '#/register/status/' + r.id }, r.id + ' · ' + L(form.name) + ' · ' + (r.answers.name || '')), stateChip(r.state));
+      })) : ui.empty(t('reg_none'))));
+  };
 })();
 
 ;
@@ -2128,7 +2334,7 @@
 
   function dateText(iso) {
     var d = new Date(iso + 'T00:00:00');
-    try { return d.toLocaleDateString(AS.prefs.lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return iso; }
+    try { return d.toLocaleDateString(AS.locale(), { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return iso; }
   }
 
   AS.pages.my = function () {
@@ -2139,7 +2345,7 @@
       var title = d.answers.service ? AS.serviceName(d.answers.service) : t('s_draft');
       return h('article', { class: 'card pad booking' },
         h('div', { class: 'section-head' }, h('h3', null, title), ui.chip(t('s_draft'), 'plain')),
-        h('p', { class: 'muted' }, t('draft_saved_on', { date: new Date(d.savedAt).toLocaleString(AS.prefs.lang === 'hi' ? 'hi-IN' : 'en-IN') })),
+        h('p', { class: 'muted' }, t('draft_saved_on', { date: new Date(d.savedAt).toLocaleString(AS.locale()) })),
         h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#/draft/' + d.id }, t('resume')),
           h('button', { type: 'button', class: 'btn outline', onclick: function () { if (window.confirm(t('confirm_delete'))) { AS.drafts.remove(d.id); AS.render(true); } } }, t('delete'))));
     });
@@ -2184,6 +2390,7 @@
     ['hotels', 5, T('Hotels', 'होटल'), T('Rooms, tariffs, inventory and booking status.', 'कमरे, दरें, भंडार और बुकिंग स्थिति।')],
     ['food', 5, T('Food', 'भोजन'), T('Meal packages, menus and suppliers.', 'भोजन पैकेज, मेनू और आपूर्तिकर्ता।')],
     ['transport', 5, T('Transport', 'वाहन'), T('Operators, vehicles, tariffs and drivers.', 'संचालक, वाहन, दरें और चालक।')],
+    ['registrations', 8, T('Registration applications', 'पंजीकरण आवेदन'), T('Review Acharya, priest and vendor applications and check their papers.', 'आचार्य, पुजारी और विक्रेता के आवेदन और उनके पत्र जाँचें।')],
     ['partners', 7, T('Booking partners', 'बुकिंग सहयोगी'), T('Approve or stop partners who book in their own name.', 'अपने नाम पर बुकिंग करने वाले सहयोगियों को स्वीकृत या बंद करें।')],
     ['clients', 7, T('Clients, history and satisfaction', 'यजमान, इतिहास और संतुष्टि'), T('Services taken by each client and how satisfied they were.', 'हर यजमान की ली गई सेवाएँ और उनकी संतुष्टि।')],
     ['bookings', 7, T('Booking management', 'बुकिंग प्रबंधन'), T('Queues, confirmations and status history.', 'सूचियाँ, पुष्टि और स्थिति इतिहास।')],
@@ -2205,6 +2412,9 @@
     ['price-rules', 6, T('Price, tax and commission', 'मूल्य, कर और कमीशन'), T('Calculation types, effective dates and approval.', 'गणना प्रकार, प्रभावी तारीख़ और स्वीकृति।')],
     ['policies', 6, T('Booking and cancellation policies', 'बुकिंग और रद्दीकरण नीति'), T('Advance, quotation validity, hold time and refund slabs.', 'अग्रिम, कोटेशन अवधि, रोक समय और वापसी स्तर।')],
     ['translations', 2, T('Translations', 'अनुवाद'), T('Edit text in each language and find missing text.', 'हर भाषा का पाठ बदलें और छूटा पाठ खोजें।')],
+    ['contact', 8, T('WhatsApp chat button', 'व्हाट्सऐप चैट बटन'), T('The business number and message behind the chat button.', 'चैट बटन का व्यावसायिक नंबर और संदेश।')],
+    ['testimonials', 8, T('Testimonials on the home page', 'होम पृष्ठ पर अनुभव'), T('Add real feedback with permission, and choose what the home page shows.', 'अनुमति सहित वास्तविक अनुभव जोड़ें और तय करें कि होम पृष्ठ पर क्या दिखे।')],
+    ['registration-forms', 8, T('Registration forms', 'पंजीकरण फ़ॉर्म'), T('Reword, require, add or switch off questions and the papers to be checked.', 'प्रश्न और जाँचे जाने वाले पत्र बदलें, अनिवार्य करें, जोड़ें या बंद करें।')],
     ['legal', 7, T('Terms, disclaimer and refund rules', 'नियम, अस्वीकरण और धन वापसी नियम'), T('The agreement shown on first start, dispute steps, Bhopal jurisdiction, refund timings and ID proof.', 'पहली बार दिखने वाली सहमति, विवाद के चरण, भोपाल क्षेत्राधिकार, धन वापसी की अवधि और पहचान प्रमाण।')],
     ['templates', 7, T('Message templates', 'संदेश प्रारूप'), T('Notification text.', 'सूचना संदेश।')],
     ['switches', 2, T('Feature switches', 'सुविधा स्विच'), T('Turn modules on or off.', 'मॉड्यूल चालू या बंद करें।')],
@@ -2229,7 +2439,7 @@
       return planned(L(m[3]), m[4], m[1], '#/partner', t('partner_title'));
     }
     return ui.page(t('partner_title'), t('partner_intro'), ui.note(t('admin_note')),
-      h('p', null, h('a', { class: 'btn outline', href: '#/booking-partners' }, t('bp_title'))),
+      h('div', { class: 'actions' }, h('a', { class: 'btn', href: '#/register' }, t('reg_nav')), h('a', { class: 'btn outline', href: '#/booking-partners' }, t('bp_title'))),
       ui.grid(PARTNER.map(function (x) { return ui.tile(x[2], L(x[3]), Object.prototype.hasOwnProperty.call(AS.partnerViews, x[0]) ? t('ready_demo') : t('planned_phase', { n: x[1] }), '#/partner/' + x[0]); })));
   };
 
@@ -2279,11 +2489,11 @@
   }
   AS.pages.more = function () {
     var links = [['#/catalog/katha', 'nav_katha'], ['#/festivals', 'nav_festivals'], ['#/live-darshan', 'nav_darshan'], ['#/live-pooja', 'live_pooja_h'], ['#/temples', 'nav_temple'], ['#/online', 'nav_online'], ['#/priests', 'nav_priest'], ['#/travel-stay', 'nav_travel'],
-      ['#/catalog/pooja-paath', 'nav_pooja'], ['#/catalog/jaap-anushthan', 'nav_jaap'], ['#/support', 'nav_support'], ['#/booking-partners', 'bp_title'], ['#/my/history', 'history_h'], ['#/terms', 'terms_title'], ['#/notices', 'notices_h']];
+      ['#/catalog/pooja-paath', 'nav_pooja'], ['#/catalog/jaap-anushthan', 'nav_jaap'], ['#/support', 'nav_support'], ['#/booking-partners', 'bp_title'], ['#/register', 'reg_nav'], ['#/my/history', 'history_h'], ['#/terms', 'terms_title'], ['#/notices', 'notices_h']];
     return ui.page(t('more_title'), null,
       h('ul', { class: 'linklist card' }, links.map(function (l) { return h('li', null, h('a', { href: l[0] }, t(l[1]))); })),
       ui.section(t('more_settings'), null, h('div', { class: 'card pad' },
-        choices(t('set_lang'), 'lang', ['en', 'hi'], function (v) { return v === 'en' ? 'English' : 'हिन्दी'; }),
+        choices(t('set_lang'), 'lang', AS.LANGUAGES.map(function (x) { return x.id; }), function (v) { return AS.LANGUAGES.filter(function (x) { return x.id === v; })[0].name; }),
         choices(t('set_theme'), 'theme', ['system', 'light', 'dark'], function (v) { return t('theme_' + v); }),
         choices(t('set_size'), 'size', AS.SIZES, function (v) { return t('size_' + v); }))),
       ui.section(t('more_areas'), null, ui.grid([ui.tile('person', t('partner_title'), t('partner_intro'), '#/partner'), ui.tile('list', t('admin_title'), t('demo'), '#/admin')])),
@@ -2337,7 +2547,14 @@
     el.addEventListener('input', function () { obj[key] = el.value; });
     return h('div', { class: 'q' }, h('label', { for: id }, label), el);
   }
-  function pair(label, obj, attrs) { return h('div', { class: 'pair' }, input(label + ' (English)', obj, 'en', attrs), input(label + ' (हिंदी)', obj, 'hi', attrs)); }
+  /* English and Hindi in view; Russian, Spanish and French in a fold that opens when any is filled */
+  function pair(label, obj, attrs) {
+    var more = AS.LANGUAGES.filter(function (x) { return AS.EXTRA.indexOf(x.id) >= 0; });
+    var filled = more.some(function (x) { return obj && obj[x.id]; });
+    return [h('div', { class: 'pair' }, input(label + ' (English)', obj, 'en', attrs), input(label + ' (हिंदी)', obj, 'hi', attrs)),
+      h('details', { class: 'card faq more-lang', open: filled }, h('summary', null, label + ' · Русский, Español, Français'),
+        more.map(function (x) { return input(label + ' (' + x.name + ')', obj, x.id, attrs); }))];
+  }
   function select(label, obj, key, options, after, disabled) {
     var id = 'a' + (++serial);
     var el = h('select', { id: id, disabled: disabled }, options.map(function (o) { return h('option', { value: o[0], selected: String(val(obj, key)) === String(o[0]) }, o[1]); }));
@@ -2371,7 +2588,12 @@
   }
   function stateChip(on) { return ui.chip(on ? t('active') : t('inactive'), on ? 'ok' : 'warn'); }
   function missing(o) { return !o.hi || !o.hi.trim() ? ui.chip(t('no_hindi'), 'warn') : null; }
-  function clean(o) { return { en: String(o.en || '').trim(), hi: String(o.hi || '').trim() }; }
+  /* an added language is kept only when it has text, so unchanged items stay unchanged */
+  function clean(o) {
+    var out = { en: String(o.en || '').trim(), hi: String(o.hi || '').trim() };
+    AS.EXTRA.forEach(function (x) { var v = String(o[x] || '').trim(); if (v) out[x] = v; });
+    return out;
+  }
 
   /* ---------- services and categories ---------- */
   V['services'] = V['service-builder'] = function () {
@@ -2541,11 +2763,11 @@
           var options = [];
           String(f.ownChoices || '').split('\n').forEach(function (line) {
             var parts = line.split('|'), en = (parts[0] || '').trim();
-            if (en) options.push({ id: cfg.makeId(en, options.map(function (o) { return o.id; })), label: { en: en, hi: (parts[1] || '').trim() }, active: true });
+            if (en) options.push({ id: cfg.makeId(en, options.map(function (o) { return o.id; })), label: clean({ en: en, hi: parts[1], ru: parts[2], es: parts[3], fr: parts[4] }), active: true });
           });
           if (!options.length) { say(t('chk_empty_list'), true); redraw(); return; }
           var key = cfg.makeId(f.id + '_choices', Object.keys(d.lists));
-          newList = { key: key, value: { label: { en: f.label.en, hi: f.label.hi }, system: false, options: options } };
+          newList = { key: key, value: { label: clean(f.label), system: false, options: options } };
           f.list = key;
         }
         if (f.type !== 'single' && f.type !== 'multi' && f.type !== 'service') delete f.list;
@@ -2679,6 +2901,13 @@
       })));
   };
 
+  /* the built-in wording of a screen text, in every language that has it */
+  function builtText(key) {
+    var out = { en: AS.S[key][0], hi: AS.S[key][1] };
+    AS.EXTRA.forEach(function (x) { if (AS.SX[x][key]) out[x] = AS.SX[x][key]; });
+    return out;
+  }
+
   /* ---------- text and translations ---------- */
   V['translations'] = function () {
     var d = draft(), form = null;
@@ -2689,7 +2918,8 @@
         trial.text[key] = v;
         var problems = cfg.validate(trial).errors.filter(function (p) { return p.at === 'text ' + key; });
         if (problems.length) { say(t('fix_errors'), true, problems.map(problemText)); redraw(); return; }
-        cfg.edit('Text changed', key, function (c) { if (v.en === AS.S[key][0] && v.hi === AS.S[key][1]) delete c.text[key]; else c.text[key] = v; });
+        var same = v.en === AS.S[key][0] && v.hi === AS.S[key][1] && AS.EXTRA.every(function (x) { return (v[x] || '') === (AS.SX[x][key] || ''); });
+        cfg.edit('Text changed', key, function (c) { if (same) delete c.text[key]; else c.text[key] = v; });
         say(t('saved_draft')); close();
       }, d.text[key] ? button(t('use_builtin'), function () { cfg.edit('Text reset', key, function (c) { delete c.text[key]; }); close(); }, 'outline') : null);
     }
@@ -2697,13 +2927,13 @@
     function drawList() {
       var needle = picked.filter.toLowerCase();
       var keys = Object.keys(AS.S).filter(function (k) {
-        var v = d.text[k] || { en: AS.S[k][0], hi: AS.S[k][1] };
-        return !needle || (k + ' ' + v.en + ' ' + v.hi).toLowerCase().indexOf(needle) >= 0;
+        var v = d.text[k] || builtText(k);
+        return !needle || [k].concat(Object.keys(v).map(function (x) { return v[x]; })).join(' ').toLowerCase().indexOf(needle) >= 0;
       });
       list.textContent = '';
       list.appendChild(h('p', { class: 'muted' }, t('text_count', { n: keys.length, shown: Math.min(keys.length, 40) })));
       list.appendChild(table(['English', 'हिंदी', ''], keys.slice(0, 40).map(function (k) {
-        var v = d.text[k] || { en: AS.S[k][0], hi: AS.S[k][1] };
+        var v = d.text[k] || builtText(k);
         return [v.en, [v.hi, d.text[k] ? ui.chip(t('changed_tag'), 'warn') : null], button(t('edit'), function () { open('text', k, v); }, null, 'txt-' + k)];
       })));
     }
@@ -2711,7 +2941,10 @@
     search.addEventListener('input', drawList);
     drawList();
     var gaps = cfg.validate(d).warnings.filter(function (w) { return w.key === 'chk_no_hindi'; });
-    return frame(gaps.length ? h('div', { class: 'note' }, h('p', null, t('missing_hindi', { n: gaps.length })), h('ul', null, gaps.slice(0, 20).map(function (w) { return h('li', null, w.at); }))) : ui.note(t('no_missing_hindi')),
+    var progress = h('div', { class: 'card pad' }, h('h2', null, t('lang_progress_h')), table([t('set_lang'), t('lang_ui_left'), t('lang_content_left')], AS.coverage(d).map(function (x) {
+      return [x.name, String(x.uiMissing) + ' / ' + x.uiTotal, String(x.contentMissing) + ' / ' + x.contentTotal];
+    })), h('p', { class: 'muted' }, t('lang_progress_note')));
+    return frame(progress, gaps.length ? h('div', { class: 'note' }, h('p', null, t('missing_hindi', { n: gaps.length })), h('ul', null, gaps.slice(0, 20).map(function (w) { return h('li', null, w.at); }))) : ui.note(t('no_missing_hindi')),
       search, form, list);
   };
 
@@ -2754,7 +2987,7 @@
       h('div', { class: 'card pad' }, h('h2', null, t('csv_h')), picker, h('p', { class: 'muted' }, t('csv_hint')),
         h('div', { class: 'actions' }, button(t('export_csv'), function () {
           var l = draft().lists[id];
-          download('setu-' + id + '.csv', 'text/csv;charset=utf-8', '\ufeff' + cfg.toCsv([['id', 'english', 'hindi', 'parent', 'active', 'value']].concat(l.options.map(function (o) { return [o.id, o.label.en, o.label.hi, o.parent || '', o.active ? 'yes' : 'no', o.value || '']; }))));
+          download('setu-' + id + '.csv', 'text/csv;charset=utf-8', '\ufeff' + cfg.toCsv([['id', 'english', 'hindi', 'parent', 'active', 'value', 'russian', 'spanish', 'french']].concat(l.options.map(function (o) { return [o.id, o.label.en, o.label.hi, o.parent || '', o.active ? 'yes' : 'no', o.value || '', o.label.ru || '', o.label.es || '', o.label.fr || '']; }))));
         })),
         filePick(t('import_csv'), '.csv,text/csv', function (text) {
           var c = draft(), l = c.lists[id];
@@ -2841,7 +3074,7 @@
   function lines(text) {
     return String(text || '').split('\n').filter(function (x) { return x.trim(); }).map(function (x) {
       var parts = x.split('|');
-      return { en: parts[0].trim(), hi: (parts[1] || '').trim() };
+      return AS.adminKit.clean({ en: parts[0], hi: parts[1], ru: parts[2], es: parts[3], fr: parts[4] });
     });
   }
   function statusOptions() { return [['draft', t('st_draft_entry')], ['demo', t('st_demo')], ['approved', t('st_approved')]]; }
@@ -2959,7 +3192,10 @@
     }
     function modelOf(s) {
       var r = s.ritual;
-      return { stepsText: r.steps.map(function (x) { return x.en + (x.hi ? ' | ' + x.hi : ''); }).join('\n'),
+      return { stepsText: r.steps.map(function (x) {
+          if (AS.EXTRA.some(function (n) { return x[n]; })) return [x.en, x.hi || ''].concat(AS.EXTRA.map(function (n) { return x[n] || ''; })).join(' | ');
+          return x.en + (x.hi ? ' | ' + x.hi : '');
+        }).join('\n'),
         rites: d.lists.completion_rites.options.filter(function (o) { return o.active || r.completion.some(function (x) { return x.rite === o.id; }); }).map(function (o) {
           var have = r.completion.filter(function (x) { return x.rite === o.id; })[0];
           return { rite: o.id, label: o.label, used: !!have, divisor: have && have.divisor ? have.divisor : '' };
@@ -3043,13 +3279,27 @@
     var m = cfg.copy(w);
     m.bodyEn = w.body.map(function (b) { return b.en; }).join('\n\n');
     m.bodyHi = w.body.map(function (b) { return b.hi || ''; }).join('\n\n');
+    AS.EXTRA.forEach(function (x) {
+      var parts = w.body.map(function (b) { return b[x] || ''; });
+      m['body_' + x] = parts.some(Boolean) ? parts.join('\n\n') : '';
+    });
     return m;
   }
   AS.wikiFromEditor = function (m, before) {
     var en = paragraphs(m.bodyEn), hi = paragraphs(m.bodyHi);
     if (!en.length) return { error: 'chk_wiki_body' };
     if (hi.length && hi.length !== en.length) return { error: 'wiki_paragraphs' };
-    var page = { id: m.id, title: k.clean(m.title), summary: k.clean(m.summary), body: en.map(function (x, i) { return { en: x, hi: hi[i] || '' }; }),
+    var added = {};
+    for (var n = 0; n < AS.EXTRA.length; n++) {
+      var parts = paragraphs(m['body_' + AS.EXTRA[n]]);
+      if (parts.length && parts.length !== en.length) return { error: 'wiki_paragraphs' };
+      if (parts.length) added[AS.EXTRA[n]] = parts;
+    }
+    var page = { id: m.id, title: k.clean(m.title), summary: k.clean(m.summary), body: en.map(function (x, i) {
+        var out = { en: x, hi: hi[i] || '' };
+        Object.keys(added).forEach(function (lang) { out[lang] = added[lang][i]; });
+        return out;
+      }),
       links: m.links.slice(), services: m.services.slice(), sources: String(m.sources || '').trim(), status: m.status, reviewer: String(m.reviewer || '').trim(), reviewedOn: m.reviewedOn || '', active: !!m.active };
     /* changed text or sources need a new review: the old review date does not cover them */
     var reset = false;
@@ -3066,6 +3316,8 @@
       form = k.editor(e.id ? t('edit_item') : t('add_page'), [
         k.pair(t('page_title'), m.title), k.pair(t('page_summary'), m.summary, { max: '300' }),
         k.input(t('body_en'), m, 'bodyEn', { area: true, max: '12000' }), k.input(t('body_hi'), m, 'bodyHi', { area: true, max: '12000' }),
+        h('details', { class: 'card faq more-lang', open: AS.EXTRA.some(function (x) { return m['body_' + x]; }) }, h('summary', null, 'Русский, Español, Français'),
+          AS.LANGUAGES.filter(function (x) { return AS.EXTRA.indexOf(x.id) >= 0; }).map(function (x) { return k.input(t('page_body') + ' (' + x.name + ')', m, 'body_' + x.id, { area: true, max: '12000' }); })),
         h('p', { class: 'muted' }, t('body_hint')),
         k.ticks(t('wiki_related'), m, 'links', k.pairs(d.wiki.filter(function (w) { return w.id !== m.id; }), 'title')),
         k.ticks(t('related_services'), m, 'services', k.pairs(d.services, 'name')),
@@ -3496,7 +3748,7 @@
     fresh.forEach(function (a) {
       var id = cfg.makeId(a.name.en, lib.map(function (x) { return x.id; }));
       ids[a.temp] = id;
-      var entry = { id: id, name: { en: a.name.en.trim(), hi: (a.name.hi || '').trim() }, minutes: a.minutes, active: true };
+      var entry = { id: id, name: AS.adminKit.clean(a.name), minutes: a.minutes, active: true };
       lib.push(entry); added.push(entry);
     });
     var bad = false;
@@ -3572,7 +3824,7 @@
             if (!(minutes >= 1 && minutes <= 1440)) return refuse('chk_minutes');
             if (d.activities.some(function (a) { return a.name.en.toLowerCase() === name.toLowerCase(); }) || m.created.some(function (a) { return a.name.en.toLowerCase() === name.toLowerCase(); })) return refuse('activity_exists');
             var temp = 'new:' + (m.created.length + 1);
-            m.created.push({ temp: temp, name: { en: name, hi: (m.draftActivity.hi || '').trim() }, minutes: minutes });
+            m.created.push({ temp: temp, name: k.clean(m.draftActivity), minutes: minutes });
             m.rows.push({ activity: temp, minutes: String(minutes), start: '', day: m.rows.length ? String(m.rows[m.rows.length - 1].day) : '1' });
             m.draftActivity = { en: '', hi: '', minutes: '15' };
             k.redraw();
@@ -4085,7 +4337,7 @@
 
   function say(result, good) { k.say(t(result.ok ? good || 'done_word' : result.error) + (result.other ? ' (' + result.other + ')' : ''), !result.ok); k.redraw(); }
   function form(id, blank) { return desk.forms[id] || (desk.forms[id] = blank); }
-  function when(iso) { return new Date(iso).toLocaleString(AS.prefs.lang === 'hi' ? 'hi-IN' : 'en-IN', { dateStyle: 'medium', timeStyle: 'short' }); }
+  function when(iso) { return new Date(iso).toLocaleString(AS.locale(), { dateStyle: 'medium', timeStyle: 'short' }); }
   function go(label, focus, fn, cls) { return k.button(label, fn, cls || 'outline small', focus); }
 
   function lineCard(order, l) {
@@ -4249,6 +4501,7 @@
         var box = mod.reason['$' + r.id] || (mod.reason['$' + r.id] = { value: '' });
         return h('div', { class: 'card pad payment' }, h('p', null, '★'.repeat(r.rating) + ' · ' + AS.serviceName(r.service) + (r.subject && r.subject !== 'service' ? ' · ' + ui.personName(r.subject) : '') + ' · ' + r.booking), h('p', null, r.text), ui.chip(t('rv_' + r.state) + (r.reason ? ': ' + t('hide_' + r.reason) : ''), r.state === 'shown' ? 'ok' : 'warn'),
           h('div', { class: 'rule-row' }, k.select(t('hide_reason'), box, 'value', [['', t('choose')]].concat(ops.HIDE_REASONS.map(function (x) { return [x, t('hide_' + x)]; }))),
+            r.home && r.state === 'shown' ? go(t(r.featured ? 'tm_unfeature' : 'tm_feature'), 'feature-' + r.id, function () { say(ops.feature(r.id, !r.featured, mod.by), 'saved_now'); }) : null,
             go(t('show_review'), 'show-' + r.id, function () { say(ops.moderate(r.id, true, { by: mod.by }), 'saved_now'); }, 'small'), go(t('hide_review'), 'hide-' + r.id, function () { say(ops.moderate(r.id, false, { by: mod.by, reason: box.value }), 'saved_now'); })));
       }) : ui.empty(t('nothing_yet')),
       h('h2', { class: 'section' }, t('support_title')),
@@ -4262,6 +4515,75 @@
       }) : ui.empty(t('nothing_yet')));
   };
 
+  /* ---------- WhatsApp chat button (draft and publish) ---------- */
+  V['contact'] = function () {
+    var d = cfg.draft(), editing = k.editing(), formNode = null;
+    if (editing && editing.screen === 'wa') {
+      var m = editing.model;
+      formNode = k.editor(t('wa_edit'), [k.input(t('wa_number'), m, 'whatsapp', { max: '20', type: 'tel' }), k.pair(t('wa_message'), m.message, { area: true, max: '200' }), k.tick(t('wa_show'), m, 'show')], function () {
+        var value = { whatsapp: String(m.whatsapp).replace(/[\s+()-]/g, ''), show: !!m.show, message: k.clean(m.message) };
+        var trial = cfg.copy(d);
+        trial.contact = value;
+        var problems = cfg.validate(trial).errors.filter(function (p) { return p.at === 'chat button'; });
+        if (problems.length) { k.say(t('fix_errors'), true, problems.map(k.problemText)); k.redraw(); return; }
+        cfg.edit('WhatsApp chat button changed', 'whatsapp', function (c) { c.contact = value; });
+        k.say(t('saved_draft')); k.close();
+      });
+    }
+    var x = d.contact;
+    return k.frame(ui.note(t('wa_admin_note')), formNode,
+      h('div', { class: 'card pad' }, h('p', null, x.whatsapp ? t('wa_current', { number: x.whatsapp }) : t('wa_none')), h('p', null, L(x.message)), x.show ? null : h('p', { class: 'muted' }, t('wa_hidden')),
+        x.whatsapp && AS.waValid(x.whatsapp) ? h('p', null, h('a', { href: 'https://wa.me/' + x.whatsapp, target: '_blank', rel: 'noopener noreferrer' }, t('wa_test'))) : null,
+        k.button(t('edit'), function () { k.open('wa', 'whatsapp', cfg.copy(x)); }, 'small', 'wac-edit')));
+  };
+  /* ---------- testimonials ---------- */
+  var tmDesk = { by: '' };
+  V['testimonials'] = function () {
+    var d = cfg.draft(), editing = k.editing(), formNode = null;
+    if (editing && editing.screen === 'testimonial') {
+      var m = editing.model, isNew = !editing.id;
+      formNode = k.editor(t(isNew ? 'tm_add' : 'tm_edit'), [
+        h('p', { class: 'note bad' }, t('tm_honest')),
+        h('div', { class: 'pair' }, k.input(t('tm_show_as'), m, 'name', { max: '60' }), k.input(t('tm_place'), m, 'place', { max: '60' })),
+        k.pair(t('tm_words'), m.text, { area: true, max: '600' }),
+        k.select(t('service_col'), m, 'service', [['', '—']].concat(d.services.map(function (s) { return [s.id, L(s.name)]; }))),
+        h('div', { class: 'pair' }, k.select(t('tm_stars_word'), m, 'stars', [['0', t('tm_no_stars')]].concat([5, 4, 3, 2, 1].map(function (n) { return [String(n), '★'.repeat(n)]; }))), k.input(t('tm_date'), m, 'date', { type: 'date' })),
+        k.tick(t('tm_consent_held'), m, 'consent'), k.input(t('tm_entered_by'), m, 'enteredBy', { max: '60' }), k.tick(t('tm_show_home'), m, 'active')
+      ], function () {
+        var value = { id: editing.id || cfg.makeId('tm ' + (m.name || 'entry'), d.testimonials.map(function (x) { return x.id; })), name: String(m.name).trim(), place: String(m.place).trim(), service: m.service,
+          text: k.clean(m.text), stars: Number(m.stars), date: m.date, consent: !!m.consent, enteredBy: String(m.enteredBy).trim(), active: !!m.active };
+        var trial = cfg.copy(d);
+        trial.testimonials = trial.testimonials.filter(function (x) { return x.id !== value.id; }).concat([value]);
+        var problems = cfg.validate(trial).errors.filter(function (p) { return p.at === 'testimonial ' + value.id; });
+        if (problems.length) { k.say(t('fix_errors'), true, problems.map(k.problemText)); k.redraw(); return; }
+        cfg.edit(isNew ? 'Testimonial added' : 'Testimonial changed', value.id, function (c) {
+          if (isNew) c.testimonials.push(value);
+          else c.testimonials = c.testimonials.map(function (x) { return x.id === value.id ? value : x; });
+        });
+        k.say(t('saved_draft')); k.close();
+      }, editing.id ? k.button(t('delete'), function () {
+        if (!window.confirm(t('confirm_delete'))) return;
+        cfg.edit('Testimonial deleted', editing.id, function (c) { c.testimonials = c.testimonials.filter(function (x) { return x.id !== editing.id; }); });
+        k.say(t('saved_draft')); k.close();
+      }, 'outline') : null);
+    }
+    var rated = ops.reviews().filter(function (r) { return r.home; });
+    return k.frame(ui.note(t('tm_admin_note')),
+      h('div', { class: 'actions' }, k.button(t('tm_add'), function () { k.open('testimonial', '', { name: '', place: '', service: '', text: { en: '', hi: '' }, stars: '0', date: '', consent: false, enteredBy: '', active: false }); }, 'small', 'tm-new')),
+      formNode,
+      h('h2', { class: 'section' }, t('tm_office_h')),
+      d.testimonials.length ? k.table([t('tm_show_as'), t('tm_words'), t('status_col'), ''], d.testimonials.map(function (x) {
+        return [x.name, [L(x.text), ' ', k.missing(x.text)], t(x.active ? 'tm_will_show' : 'reg_off'),
+          k.button(t('edit'), function () { var model = cfg.copy(x); model.stars = String(x.stars); k.open('testimonial', x.id, model); }, 'outline small', 'tst-' + x.id)];
+      })) : ui.empty(t('tm_none_office')),
+      h('h2', { class: 'section' }, t('tm_ratings_h')), h('p', { class: 'muted' }, t('tm_ratings_note')),
+      rated.length ? [k.input(t('your_name'), tmDesk, 'by', { max: '80' }), rated.map(function (r) {
+        return h('div', { class: 'card pad payment' }, h('p', null, '★'.repeat(r.rating) + ' · ' + AS.serviceName(r.service) + ' · ' + (r.home.name || t('tm_anonymous'))), h('p', null, r.text),
+          h('div', { class: 'chips' }, ui.chip(t('rv_' + r.state), 'plain'), r.featured ? ui.chip(t('tm_on_home_word'), 'ok') : null),
+          r.state === 'shown' ? k.button(t(r.featured ? 'tm_unfeature' : 'tm_feature'), function () { say(ops.feature(r.id, !r.featured, tmDesk.by), 'saved_now'); }, 'outline small', 'tm-feature-' + r.id)
+            : h('p', null, h('a', { href: '#/admin/moderation' }, t('tm_check_first'))));
+      })] : ui.empty(t('tm_none_rated')));
+  };
   /* ---------- message texts (draft and publish) ---------- */
   V['templates'] = function () {
     var d = cfg.draft(), editing = k.editing(), formNode = null;
@@ -4386,6 +4708,168 @@
       h('h2', { class: 'section' }, t('legal_agreement_h')), rows('agreement'));
   };
   AS.opsQueueOf = QUEUE_OF;
+})();
+
+;
+/* ===== admin-reg.js ===== */
+/* Admin: review registration applications (acts at once) and change the forms (draft and publish).
+   DEMO: no sign-in, so typed names are not verified. */
+(function () {
+  'use strict';
+  var AS = window.AS, h = AS.h, t = AS.t, L = AS.L, ui = AS.ui, cfg = AS.cfg, reg = AS.reg, k = AS.adminKit, V = AS.adminViews;
+  var desk = { kind: '', state: '', id: '', by: '', reason: '' };
+  var builder = { form: 'acharya' };
+  var STATES = ['submitted', 'under_review', 'more_info', 'approved', 'rejected', 'suspended'];
+
+  function say(r, good) { k.say(t(r.ok ? good || 'saved_now' : r.error) + (r.other ? ' (' + r.other + ')' : ''), !r.ok); k.redraw(); }
+  function when(iso) { return new Date(iso).toLocaleString(AS.locale(), { dateStyle: 'medium', timeStyle: 'short' }); }
+
+  V['registrations'] = function () {
+    var all = reg.all();
+    var list = all.filter(function (r) { return (!desk.kind || r.kind === desk.kind) && (!desk.state || r.state === desk.state); });
+    if (!list.some(function (r) { return r.id === desk.id; })) desk.id = list[0] ? list[0].id : '';
+    var record = desk.id ? reg.get(desk.id) : null;
+    var filters = h('div', { class: 'pair' },
+      k.select(t('reg_kind_word'), desk, 'kind', [['', t('any_word')]].concat(cfg.published().regForms.map(function (f) { return [f.id, L(f.name) + ' (' + all.filter(function (r) { return r.kind === f.id; }).length + ')']; })), k.redraw),
+      k.select(t('status_col'), desk, 'state', [['', t('any_word')]].concat(STATES.map(function (s) { return [s, t('rs_' + s) + ' (' + all.filter(function (r) { return r.state === s; }).length + ')']; })), k.redraw));
+    var body = [];
+    if (record) {
+      var docs = reg.documents(record), checking = record.state === 'submitted' || record.state === 'under_review', old = reg.expired(record);
+      var act = function (state, label, focus, cls) {
+        return k.button(label, function () {
+          var r = reg.decide(record.id, state, { by: desk.by, reason: desk.reason });
+          if (r.ok) desk.reason = '';
+          say(r);
+        }, cls || 'outline small', focus);
+      };
+      body.push(h('div', { class: 'card pad section' }, h('h2', null, record.id + ' · ' + (record.answers.name || '')), h('div', { class: 'chips' }, ui.regState(record.state), ui.chip(L(reg.form(record.kind).name), 'plain')),
+        record.reason ? h('p', { class: 'note' }, t('reason_word') + ': ' + record.reason) : null,
+        old.length ? h('p', { class: 'warnings-line' }, t('reg_expired_line') + ' ' + old.map(function (x) { return L(x.field.label) + (x.row === null ? '' : ' (' + t('reg_row', { n: x.row + 1 }) + ')'); }).join('; ')) : null,
+        k.input(t('your_name'), desk, 'by', { max: '80' }),
+        h('h3', null, t('reg_papers_h')), h('p', { class: 'muted' }, t('reg_papers_hint')),
+        h('ul', { class: 'lines' }, docs.map(function (d) {
+          var seen = record.docs[d.id];
+          return h('li', null, h('span', null, L(d.label) + (d.required ? ' *' : ''), seen ? h('small', { class: 'muted' }, ' · ' + seen.by + ', ' + when(seen.at)) : null),
+            checking ? k.button(t(seen ? 'reg_unmark' : 'reg_mark_seen'), function () { say(reg.checkDocument(record.id, d.id, !seen, desk.by)); }, 'outline small', 'doc-' + d.id) : ui.chip(t(seen ? 'reg_seen' : 'reg_not_seen'), seen ? 'ok' : 'plain'));
+        })),
+        k.input(t('reg_reason_hint'), desk, 'reason', { max: '500' }),
+        h('div', { class: 'actions' },
+          record.state === 'submitted' ? act('under_review', t('reg_start_review'), 'reg-review') : null,
+          record.state === 'under_review' || record.state === 'suspended' ? act('approved', t('approve_word'), 'reg-approve', 'small') : null,
+          checking ? act('more_info', t('reg_ask_more'), 'reg-more') : null,
+          reg.OPEN.indexOf(record.state) >= 0 ? act('rejected', t('reg_reject'), 'reg-reject') : null,
+          record.state === 'approved' ? act('suspended', t('bp_suspend'), 'reg-suspend') : null),
+        record.state === 'approved' ? h('p', { class: 'note' }, t('reg_after_approval'), ' ', h('a', { href: '#/admin/' + ({ acharya: 'professionals', priest: 'professionals', hotel: 'hotels', taxi: 'transport', samagri: 'samagri', temple: 'temples' }[record.kind] || 'professionals') }, t('reg_open_directory'))) : null));
+      body.push(h('div', { class: 'card pad section' }, h('h2', null, t('reg_answers_h')), h('p', { class: 'note bad' }, t('reg_private_admin')), ui.regAnswers(record)));
+      body.push(h('details', { class: 'card faq section' }, h('summary', null, t('timeline_h') + ' (' + record.history.length + ')'), h('ul', { class: 'lines' }, record.history.map(function (x) { return h('li', null, h('span', null, when(x.at) + ' · ' + t(x.action) + (x.who ? ' · ' + x.who : '') + (x.note ? ' · ' + x.note : ''))); }))));
+      body.push(h('div', { class: 'actions noprint' }, k.button(t('print'), function () { window.print(); }, 'outline small', 'reg-print'),
+        k.button(t('reg_delete'), function () { if (window.confirm(t('reg_confirm_delete'))) { say(reg.remove(record.id), 'reg_deleted'); } }, 'outline small', 'reg-admin-delete')));
+    }
+    return k.frame(h('p', { class: 'note bad' }, t('reg_desk_note')), filters,
+      list.length ? k.select(t('reg_choose'), desk, 'id', list.map(function (r) { return [r.id, r.id + ' · ' + L(reg.form(r.kind).name) + ' · ' + (r.answers.name || '') + ' · ' + t('rs_' + r.state)]; }), k.redraw) : ui.empty(t('reg_none')),
+      body);
+  };
+
+  /* ---------- the forms: reword, require, switch off, add and remove questions and papers ---------- */
+  var TYPE_CHOICES = ['text', 'longtext', 'integer', 'decimal', 'date', 'time', 'yesno', 'single', 'multi', 'phone', 'email'];
+  function refuse(change) {
+    var trial = cfg.copy(cfg.draft());
+    change(trial);
+    var problems = cfg.validate(trial).errors.filter(function (p) { return /^form /.test(p.at || ''); });
+    if (!problems.length) return false;
+    k.say(t('fix_errors'), true, problems.map(k.problemText)); k.redraw();
+    return true;
+  }
+  function commit(label, detail, change) {
+    if (refuse(change)) return;
+    cfg.edit(label, detail, change);
+    k.say(t('saved_draft')); k.close();
+  }
+  function formIn(c, id) { return c.regForms.filter(function (f) { return f.id === id; })[0]; }
+  function fieldIn(c, formId, fieldId) {
+    var found = null;
+    formIn(c, formId).sections.forEach(function (s) { s.fields.forEach(function (f) { if (f.id === fieldId) found = f; }); });
+    return found;
+  }
+
+  V['registration-forms'] = function () {
+    var d = cfg.draft(), editing = k.editing(), node = null;
+    if (!formIn(d, builder.form)) builder.form = d.regForms[0].id;
+    var form = formIn(d, builder.form);
+
+    if (editing && editing.screen === 'regfield') {
+      var m = editing.model, isNew = !editing.id;
+      var system = !isNew && m.system;
+      node = k.editor(t(isNew ? 'reg_new_question' : 'reg_edit_question'), [
+        k.pair(t('reg_question'), m.label, { max: '200' }),
+        isNew ? k.select(t('reg_type'), m, 'type', TYPE_CHOICES.map(function (x) { return [x, t('type_' + x)]; })) : null,
+        isNew ? k.select(t('reg_section'), m, 'section', form.sections.map(function (s) { return [s.id, L(s.title)]; })) : null,
+        k.tick(t('required'), m, 'required'), k.tick(t('active'), m, 'active'),
+        m.list ? h('p', { class: 'muted' }, t('reg_from_list', { list: L(d.lists[m.list].label) })) : [k.input(t('reg_options'), m, 'optionsText', { area: true, max: '3000' }), h('p', { class: 'muted' }, t('reg_options_hint'))],
+        m.type === 'table' ? h('p', { class: 'muted' }, t('reg_table_hint')) : null
+      ], function () {
+        var label = k.clean(m.label);
+        if (!label.en) { k.say(t('chk_no_english'), true); k.redraw(); return; }
+        var choice = m.type === 'single' || m.type === 'multi';
+        var options = choice && !m.list ? reg.parseOptions(m.optionsText) : null;
+        if (isNew) {
+          var used = reg.fields(form).map(function (f) { return f.id; });
+          var field = { id: cfg.makeId('q ' + label.en, used), type: m.type, label: label, required: !!m.required, active: !!m.active, system: false };
+          if (options) field.options = options;
+          commit('Registration question added', form.id + ' ' + field.id, function (c) { formIn(c, form.id).sections.filter(function (s) { return s.id === m.section; })[0].fields.push(field); });
+        } else {
+          commit('Registration question changed', form.id + ' ' + editing.id, function (c) {
+            var f = fieldIn(c, form.id, editing.id);
+            f.label = label; f.required = !!m.required; f.active = !!m.active;
+            if (options) f.options = options;
+          });
+        }
+      }, !isNew && !system ? k.button(t('delete'), function () {
+        if (!window.confirm(t('confirm_delete'))) return;
+        commit('Registration question deleted', form.id + ' ' + editing.id, function (c) { formIn(c, form.id).sections.forEach(function (s) { s.fields = s.fields.filter(function (f) { return f.id !== editing.id; }); }); });
+      }, 'outline') : null);
+    }
+    if (editing && editing.screen === 'regdoc') {
+      var dm = editing.model, fresh = !editing.id;
+      node = k.editor(t(fresh ? 'reg_new_paper' : 'reg_edit_paper'), [k.pair(t('reg_paper'), dm.label, { max: '200' }), k.tick(t('required'), dm, 'required'), k.tick(t('active'), dm, 'active')], function () {
+        var label = k.clean(dm.label);
+        if (!label.en) { k.say(t('chk_no_english'), true); k.redraw(); return; }
+        commit(fresh ? 'Paper to check added' : 'Paper to check changed', form.id, function (c) {
+          var f = formIn(c, form.id);
+          if (fresh) f.documents.push({ id: cfg.makeId('d ' + label.en, f.documents.map(function (x) { return x.id; })), label: label, required: !!dm.required, active: !!dm.active, system: false });
+          else f.documents.forEach(function (x) { if (x.id === editing.id) { x.label = label; x.required = !!dm.required; x.active = !!dm.active; } });
+        });
+      }, !fresh && !dm.system ? k.button(t('delete'), function () {
+        if (!window.confirm(t('confirm_delete'))) return;
+        commit('Paper to check deleted', form.id, function (c) { var f = formIn(c, form.id); f.documents = f.documents.filter(function (x) { return x.id !== editing.id; }); });
+      }, 'outline') : null);
+    }
+    if (editing && editing.screen === 'regform') {
+      var fm = editing.model;
+      node = k.editor(t('reg_form_settings'), [k.pair(t('heading_word'), fm.name, { max: '120' }), k.pair(t('reg_about'), fm.about, { max: '300' }), k.tick(t('reg_open_form'), fm, 'active')], function () {
+        var name = k.clean(fm.name), about = k.clean(fm.about);
+        commit('Registration form changed', form.id, function (c) { var f = formIn(c, form.id); f.name = name; f.about = about; f.active = !!fm.active; });
+      });
+    }
+
+    function questionModel(f) { return { label: cfg.copy(f.label), required: f.required, active: f.active, type: f.type, list: f.list || '', system: f.system, optionsText: reg.optionsText(f.options) }; }
+    return k.frame(ui.note(t('reg_forms_note')),
+      k.select(t('reg_kind_word'), builder, 'form', d.regForms.map(function (f) { return [f.id, L(f.name)]; }), function () { k.close(); }),
+      h('div', { class: 'actions' },
+        k.button(t('reg_form_settings'), function () { k.open('regform', form.id, { name: form.name, about: form.about, active: form.active }); }, 'outline small', 'rgs-' + form.id),
+        k.button(t('reg_new_question'), function () { k.open('regfield', '', { label: { en: '', hi: '' }, required: false, active: true, type: 'text', list: '', section: form.sections[0].id, optionsText: '' }); }, 'small', 'rg-new-question'),
+        k.button(t('reg_new_paper'), function () { k.open('regdoc', '', { label: { en: '', hi: '' }, required: true, active: true }); }, 'outline small', 'rg-new-paper')),
+      node,
+      form.sections.map(function (section) {
+        return h('section', { class: 'section' }, h('h3', null, L(section.title)), k.table([t('reg_question'), t('reg_type'), t('status_col'), ''], section.fields.map(function (f) {
+          return [[L(f.label), ' ', k.missing(f.label), f.system ? null : ui.chip(t('new_tag'), 'plain')], t('type_' + f.type), (f.active ? t(f.required ? 'required' : 'optional') : t('reg_off')),
+            k.button(t('edit'), function () { k.open('regfield', f.id, questionModel(f)); }, 'outline small', 'rgf-' + f.id)];
+        })));
+      }),
+      h('h2', { class: 'section' }, t('reg_papers_h')), k.table([t('reg_paper'), t('status_col'), ''], form.documents.map(function (x) {
+        return [[L(x.label), ' ', k.missing(x.label)], x.active ? t(x.required ? 'required' : 'optional') : t('reg_off'), k.button(t('edit'), function () { k.open('regdoc', x.id, { label: x.label, required: x.required, active: x.active, system: x.system }); }, 'outline small', 'rgd-' + x.id)];
+      })));
+  };
 })();
 
 ;

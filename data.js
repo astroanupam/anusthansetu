@@ -640,6 +640,36 @@
   /* how long an unanswered request or a hold lasts, and how early a reminder is shown */
   seed.policies.holdHours = 48;
   seed.policies.remindDays = 3;
+  /* Testimonials entered by the office. NONE are supplied: only real words, published with the
+     person's permission, may be added. Everything here is public. */
+  seed.testimonials = [];
+  var PRIVATE = /@|[0-9][0-9 -]{6,}[0-9]/;
+  AS.hasContactDetail = function (text) { return PRIVATE.test(String(text || '')); };
+  AS.testimonialChecks = function (c, err, label) {
+    if (!Array.isArray(c.testimonials)) { err('chk_file', 'testimonials'); return; }
+    var seen = {};
+    c.testimonials.forEach(function (x) {
+      var at = 'testimonial ' + (x && x.id);
+      if (!x || !AS.cfg.isId(x.id) || seen['$' + x.id]) { err('chk_bad_id', at); return; }
+      seen['$' + x.id] = true;
+      label(x.text, at);
+      if (!String(x.name || '').trim()) err('chk_tm_name', at);
+      if ([x.name, x.place].concat(Object.keys(x.text || {}).map(function (n) { return x.text[n]; })).some(AS.hasContactDetail)) err('chk_tm_private', at);
+      if (!(x.stars === 0 || (x.stars >= 1 && x.stars <= 5 && Math.floor(x.stars) === x.stars))) err('chk_tm_stars', at);
+      /* nothing is shown without a record of when it was received, who has the permission and who entered it */
+      if (x.active && !(x.consent === true && /^\d{4}-\d{2}-\d{2}$/.test(x.date || '') && x.date <= AS.cfg.today() && String(x.enteredBy || '').trim())) err('chk_tm_consent', at);
+    });
+  };
+  /* The WhatsApp chat button, with the number the owner gave and confirmed on 2026-11-29.
+     It is public. It only opens a chat; the app sends nothing by itself. The admin can change or hide it. */
+  seed.contact = { whatsapp: '917999385831', show: true, message: { en: 'Namaste, I have a question about ANUSHTHAN SETU.', hi: 'नमस्ते, ANUSHTHAN SETU के बारे में मेरा एक प्रश्न है।' } };
+  AS.waValid = function (n) { return /^[1-9][0-9]{10,14}$/.test(n) && (n.indexOf('91') !== 0 || /^91[6-9][0-9]{9}$/.test(n)); };
+  AS.contactChecks = function (c, err, label) {
+    var x = c.contact;
+    if (!x || typeof x.whatsapp !== 'string' || !x.message) { err('chk_file', 'chat button'); return; }
+    label(x.message, 'chat button');
+    if ((x.show || x.whatsapp) && !AS.waValid(x.whatsapp)) err('chk_wa_number', 'chat button');
+  };
 })();
 
 ;
@@ -832,6 +862,316 @@
 })();
 
 ;
+/* ===== reg-data.js ===== */
+/* Registration forms for Acharyas, priests and vendors. The forms are public settings (questions only):
+   the answers people give are private, kept apart, and are never part of the settings or an export.
+   No form asks for an Aadhaar, PAN, GST or driving-licence number, a bank detail, a password or an OTP.
+   The admin can reword, add, require or switch off questions. */
+(function () {
+  'use strict';
+  var AS = window.AS;
+  function T(en, hi) { return { en: en, hi: hi }; }
+  /* a question: id, type, English, Hindi, then extras (r: required) */
+  function F(id, type, en, hi, more) {
+    var f = { id: id, type: type, label: T(en, hi), required: false, active: true, system: true };
+    if (more) Object.keys(more).forEach(function (k) { f[k === 'r' ? 'required' : k] = k === 'r' ? !!more[k] : more[k]; });
+    return f;
+  }
+  var R = { r: 1 };
+  function req(more) { var o = { r: 1 }; Object.keys(more || {}).forEach(function (k) { o[k] = more[k]; }); return o; }
+  function opts(rows) { return rows.map(function (x) { return { id: x[0], label: T(x[1], x[2]) }; }); }
+  function S(id, en, hi, fields) { return { id: id, title: T(en, hi), fields: fields }; }
+  function D(id, en, hi, required) { return { id: id, label: T(en, hi), required: required !== false, active: true, system: true }; }
+
+  var YESNO_NA = opts([['yes', 'Yes', 'हाँ'], ['no', 'No', 'नहीं'], ['na', 'Not applicable', 'लागू नहीं']]);
+  var AVAIL = opts([['yes', 'Available', 'उपलब्ध'], ['paid', 'Available at extra charge', 'अतिरिक्त शुल्क पर'], ['no', 'Not available', 'उपलब्ध नहीं']]);
+
+  function contact(nameEn, nameHi) {
+    return S('contact', 'Name and contact (private)', 'नाम और संपर्क (निजी)', [
+      F('name', 'text', nameEn, nameHi, R),
+      F('contact_person', 'text', 'Contact person', 'संपर्क व्यक्ति'),
+      F('phone', 'phone', 'Mobile number', 'मोबाइल नंबर', R),
+      F('phone2', 'phone', 'Another phone number', 'दूसरा फ़ोन नंबर'),
+      F('email', 'email', 'Email', 'ईमेल'),
+      F('address', 'longtext', 'Address', 'पता', R),
+      F('city', 'text', 'City or town', 'शहर या क़स्बा', R),
+      F('state', 'single', 'State', 'राज्य', req({ list: 'states' })),
+      F('pin', 'text', 'PIN code', 'पिन कोड', R),
+      F('map_link', 'text', 'Map link', 'नक्शे का लिंक')
+    ]);
+  }
+  var idChoice = F('id_proof', 'single', 'Identity proof you will show at verification (type only)', 'सत्यापन पर दिखाया जाने वाला पहचान प्रमाण (केवल प्रकार)', req({ list: 'id_types' }));
+
+  /* Acharya and priest forms share most questions */
+  function clergy(kind) {
+    var senior = kind === 'acharya';
+    return [
+      contact(senior ? 'Full name of the Acharya' : 'Full name of the priest', senior ? 'आचार्य का पूरा नाम' : 'पुजारी का पूरा नाम'),
+      S('personal', 'About you', 'आपके बारे में', [
+        F('age', 'integer', 'Age in years', 'आयु (वर्ष)', req({ min: 18, max: 100 })),
+        F('experience', 'integer', 'Years of experience', 'अनुभव (वर्ष)', req({ min: 0, max: 80 })),
+        idChoice,
+        F('languages', 'multi', 'Languages you speak', 'आप कौन-सी भाषाएँ बोलते हैं', req({ list: 'languages_people' })),
+        F('mantra_languages', 'multi', 'Mantra and Paath languages', 'मंत्र और पाठ की भाषाएँ', { list: 'languages_mantra' }),
+        F('bio', 'longtext', 'Short introduction (shown only after approval and your consent)', 'संक्षिप्त परिचय (स्वीकृति और आपकी सहमति के बाद ही दिखेगा)')
+      ]),
+      S('learning', 'Learning and tradition', 'शिक्षा और परंपरा', [
+        F('qualifications', 'table', 'Qualifications', 'योग्यताएँ', { r: senior ? 1 : 0, columns: [F('type', 'single', 'Qualification', 'योग्यता', req({ list: 'qualification_types' })), F('subject', 'text', 'Subject', 'विषय'), F('institution', 'text', 'Institution or Gurukul', 'संस्थान या गुरुकुल', R), F('year', 'integer', 'Year', 'वर्ष', { min: 1940, max: 2100 })] }),
+        F('guru', 'text', 'Guru and lineage', 'गुरु और परंपरा', { r: senior ? 1 : 0 }),
+        F('veda', 'text', 'Veda and Shakha', 'वेद और शाखा'),
+        F('tradition', 'text', 'Tradition or Sampradaya', 'परंपरा या संप्रदाय'),
+        F('specialisations', 'multi', 'Specialisations', 'विशेषज्ञता', req({ list: 'specialisations' }))
+      ]),
+      S('services', 'Services you can perform', 'आप कौन-सी सेवाएँ कर सकते हैं', [
+        F('roles', 'multi', 'Roles you can take', 'आप कौन-सी भूमिकाएँ निभा सकते हैं', req({ list: 'pro_roles' })),
+        F('ritual_modes', 'multi', 'Kinds of ritual', 'अनुष्ठान के प्रकार', req({ list: 'ritual_modes' })),
+        F('ritual_types', 'multi', 'Nature of Pooja', 'पूजा की प्रकृति', { list: 'ritual_types' }),
+        F('service_list', 'longtext', 'Pooja, Paath, Jaap and Katha you perform', 'आप जो पूजा, पाठ, जाप और कथा करते हैं', R),
+        F('team_size', 'integer', senior ? 'Size of the team you can lead' : 'Assistants who usually come with you', senior ? 'आप कितने लोगों के दल का नेतृत्व कर सकते हैं' : 'सामान्यतः साथ आने वाले सहायक', { min: 0, max: 500 })
+      ]),
+      S('availability', 'Availability, travel and Dakshina (private)', 'उपलब्धता, यात्रा और दक्षिणा (निजी)', [
+        F('modes', 'multi', 'Where can you serve?', 'आप कहाँ सेवा दे सकते हैं?', req({ list: 'modes' })),
+        F('travel', 'single', 'How far can you travel?', 'आप कितनी दूर जा सकते हैं?', req({ options: opts([['city', 'Within my city', 'अपने शहर में'], ['state', 'Within my state', 'अपने राज्य में'], ['india', 'Anywhere in India', 'भारत में कहीं भी'], ['abroad', 'India and abroad', 'भारत और विदेश']]) })),
+        F('weekly_off', 'multi', 'Days you are usually not free', 'सामान्यतः अनुपलब्ध दिन', { list: 'weekdays' }),
+        F('notice_days', 'integer', 'Notice needed (days)', 'पूर्व सूचना (दिन)', { min: 0, max: 365 }),
+        F('dakshina', 'longtext', 'Expected Dakshina by service (private, never published)', 'सेवा अनुसार अपेक्षित दक्षिणा (निजी, कभी प्रकाशित नहीं)'),
+        F('online_setup', 'yesno', 'Can you perform online (phone or video with good network)?', 'क्या आप ऑनलाइन (अच्छे नेटवर्क के साथ वीडियो) सेवा दे सकते हैं?'),
+        F('references', 'longtext', 'References (temple, institution or person, with their consent)', 'संदर्भ (मंदिर, संस्था या व्यक्ति, उनकी सहमति से)')
+      ])
+    ];
+  }
+
+  function business(nameEn, nameHi) {
+    return [
+      contact(nameEn, nameHi),
+      S('business', 'Business details', 'व्यवसाय विवरण', [
+        F('owner', 'text', 'Owner or proprietor name', 'स्वामी का नाम', R),
+        F('business_kind', 'single', 'Kind of business', 'व्यवसाय का प्रकार', req({ options: opts([['individual', 'Individual / proprietor', 'व्यक्तिगत / प्रोप्राइटर'], ['partnership', 'Partnership', 'साझेदारी'], ['company', 'Company', 'कंपनी'], ['trust', 'Trust or society', 'न्यास या समिति'], ['other', 'Other', 'अन्य']]) })),
+        F('since', 'integer', 'In business since (year)', 'व्यवसाय आरंभ वर्ष', { min: 1800, max: 2100 }),
+        F('registration_no', 'text', 'Shop, trade or business registration (office and number)', 'दुकान, व्यापार या व्यवसाय पंजीकरण (कार्यालय और क्रमांक)', { licence: true }),
+        F('gst_registered', 'single', 'GST registered? (certificate is shown at verification; do not type the number)', 'क्या GST पंजीकृत है? (प्रमाणपत्र सत्यापन पर दिखाएँ; संख्या न लिखें)', req({ options: opts([['yes', 'Yes', 'हाँ'], ['no', 'No', 'नहीं']]) })),
+        idChoice,
+        F('website', 'text', 'Website or public page', 'वेबसाइट या सार्वजनिक पृष्ठ'),
+        F('languages', 'multi', 'Languages your staff speak', 'आपके कर्मचारी कौन-सी भाषाएँ बोलते हैं', { list: 'languages_people' })
+      ])
+    ];
+  }
+  var money = S('terms', 'Payment and cancellation terms (private)', 'भुगतान और रद्दीकरण शर्तें (निजी)', [
+    F('advance', 'integer', 'Advance you need (%)', 'आवश्यक अग्रिम (%)', { min: 0, max: 100 }),
+    F('payment_terms', 'longtext', 'Payment terms', 'भुगतान शर्तें'),
+    F('cancel_terms', 'longtext', 'Cancellation and refund terms', 'रद्दीकरण और वापसी शर्तें', R),
+    F('notes', 'longtext', 'Anything else', 'अन्य कोई बात')
+  ]);
+
+  /* ---------- hotel, with its food facility ---------- */
+  var food = { showIf: { field: 'food_available', value: 'yes' } };
+  function foodQ(more) { var o = { showIf: food.showIf }; Object.keys(more || {}).forEach(function (k) { o[k] = more[k]; }); return o; }
+  function facility(id, en, hi) { return F(id, 'single', en, hi, req({ options: AVAIL })); }
+  var hotel = business('Hotel, Dharamshala or guest house name', 'होटल, धर्मशाला या अतिथि गृह का नाम').concat([
+    S('property', 'Property', 'संपत्ति', [
+      F('property_kind', 'single', 'Kind of stay', 'ठहरने का प्रकार', req({ options: opts([['hotel', 'Hotel', 'होटल'], ['dharamshala', 'Dharamshala', 'धर्मशाला'], ['ashram', 'Ashram stay', 'आश्रम निवास'], ['guest_house', 'Guest house', 'अतिथि गृह'], ['homestay', 'Homestay', 'होमस्टे'], ['resort', 'Resort', 'रिज़ॉर्ट']]) })),
+      F('stars', 'single', 'Star category, if any', 'सितारा श्रेणी (यदि हो)', { list: 'hotel_stars' }),
+      F('total_rooms', 'integer', 'Total rooms', 'कुल कमरे', req({ min: 1, max: 5000 })),
+      F('checkin_time', 'time', 'Check-in time', 'चेक-इन समय', R),
+      F('checkout_time', 'time', 'Check-out time', 'चेक-आउट समय', R),
+      F('temple_distance', 'longtext', 'Nearby temples and distance in km', 'निकट के मंदिर और दूरी (किमी)'),
+      F('station_distance', 'text', 'Distance from station, bus stand and airport', 'स्टेशन, बस अड्डे और हवाई अड्डे से दूरी')
+    ]),
+    S('rooms', 'Rooms and tariffs (private)', 'कमरे और दरें (निजी)', [
+      F('room_list', 'table', 'Room types', 'कमरों के प्रकार', req({ columns: [F('category', 'single', 'Category', 'श्रेणी', req({ list: 'room_categories' })), F('count', 'integer', 'Rooms', 'कमरे', req({ min: 1, max: 5000 })), F('occupancy', 'integer', 'Persons per room', 'प्रति कमरा व्यक्ति', req({ min: 1, max: 50 })), F('ac', 'yesno', 'Air conditioned', 'वातानुकूलित', R), F('bathroom', 'yesno', 'Attached bathroom', 'संलग्न स्नानघर', R), F('rate', 'decimal', 'Rate per night ₹', 'प्रति रात दर ₹', req({ min: 0, max: 10000000 })), F('extra_bed', 'decimal', 'Extra bed ₹', 'अतिरिक्त बिस्तर ₹', { min: 0, max: 1000000 })] })),
+      F('tax_included', 'yesno', 'Do these rates include tax?', 'क्या दरों में कर शामिल है?', R),
+      F('peak_terms', 'longtext', 'Festival and season rates', 'त्योहार और सीज़न की दरें')
+    ]),
+    S('facilities', 'Facilities', 'सुविधाएँ', [
+      facility('f_parking', 'Parking', 'पार्किंग'), facility('f_lift', 'Lift', 'लिफ़्ट'), facility('f_hotwater', 'Hot water', 'गर्म पानी'), facility('f_wifi', 'Wi-Fi', 'वाई-फ़ाई'), facility('f_power', 'Power backup', 'बिजली बैकअप'),
+      facility('f_drinking', 'Purified drinking water', 'शुद्ध पेयजल'), facility('f_laundry', 'Laundry', 'कपड़े धुलाई'), facility('f_hall', 'Hall for Pooja or gathering', 'पूजा या सभा के लिए हॉल'), facility('f_puja_space', 'Space allowed for Havan or Pooja', 'हवन या पूजा हेतु अनुमत स्थान'),
+      facility('f_wheelchair', 'Wheelchair access', 'व्हीलचेयर सुविधा'), facility('f_ground', 'Ground-floor rooms for elderly guests', 'वृद्धजनों हेतु भूतल कमरे'), facility('f_doctor', 'Doctor on call or first aid', 'डॉक्टर या प्राथमिक उपचार'), facility('f_pickup', 'Station or airport pickup', 'स्टेशन या हवाई अड्डे से लेना'),
+      F('family_policy', 'longtext', 'Rules for families, groups, guests and prohibited items', 'परिवार, समूह, अतिथि और वर्जित वस्तुओं के नियम', R)
+    ]),
+    S('safety', 'Safety and licences', 'सुरक्षा और लाइसेंस', [
+      F('cctv', 'yesno', 'CCTV in common areas only?', 'क्या CCTV केवल सार्वजनिक स्थानों में है?', R),
+      F('security', 'yesno', 'Reception or security open all night?', 'क्या रातभर रिसेप्शन या सुरक्षा रहती है?', R),
+      F('fire_safety', 'single', 'Fire safety certificate held', 'अग्नि सुरक्षा प्रमाणपत्र', req({ options: YESNO_NA })),
+      F('hotel_licence_until', 'date', 'Local stay licence valid until', 'स्थानीय आवास लाइसेंस की वैधता'),
+      F('emergency_phone', 'phone', 'Round-the-clock emergency number', '24 घंटे आपात नंबर', R)
+    ]),
+    S('food', 'Food facility', 'भोजन सुविधा', [
+      F('food_available', 'yesno', 'Does the property provide food?', 'क्या यहाँ भोजन मिलता है?', R),
+      F('kitchen', 'single', 'Kitchen', 'रसोई', foodQ({ r: true, options: opts([['pure_veg', 'Pure vegetarian only', 'केवल शुद्ध शाकाहारी'], ['separate', 'Separate vegetarian kitchen', 'अलग शाकाहारी रसोई'], ['shared', 'Shared kitchen', 'साझा रसोई'], ['outside', 'Food supplied from outside', 'भोजन बाहर से']]) })),
+      F('satvik', 'single', 'Satvik food without onion and garlic', 'बिना प्याज़-लहसुन सात्विक भोजन', foodQ({ r: true, options: AVAIL })),
+      F('fasting_food', 'single', 'Fasting food (Phalahar)', 'फलाहार', foodQ({ r: true, options: AVAIL })),
+      F('jain_food', 'single', 'Jain food', 'जैन भोजन', foodQ({ options: AVAIL })),
+      F('meal_list', 'table', 'Meals, timings and rates (private)', 'भोजन, समय और दरें (निजी)', foodQ({ r: true, columns: [F('meal', 'single', 'Meal', 'भोजन', req({ list: 'meals' })), F('timing', 'text', 'Serving time', 'परोसने का समय', R), F('menu', 'text', 'Usual menu', 'सामान्य मेनू', R), F('rate', 'decimal', 'Rate per person ₹', 'प्रति व्यक्ति दर ₹', req({ min: 0, max: 1000000 }))] })),
+      F('dining_seats', 'integer', 'Dining seats', 'भोजन कक्ष में सीटें', foodQ({ min: 0, max: 5000 })),
+      F('max_meals', 'integer', 'Most persons served at one meal', 'एक समय में अधिकतम भोजन करने वाले', foodQ({ min: 1, max: 100000 })),
+      F('room_service', 'yesno', 'Food served in rooms?', 'क्या कमरे में भोजन मिलता है?', foodQ()),
+      F('bhandara', 'yesno', 'Can you arrange group meals or Bhandara?', 'क्या सामूहिक भोजन या भंडारा करा सकते हैं?', foodQ()),
+      F('food_notice', 'integer', 'Notice for group meals (hours)', 'सामूहिक भोजन हेतु पूर्व सूचना (घंटे)', foodQ({ min: 0, max: 720 })),
+      F('fssai_no', 'text', 'FSSAI food licence or registration number', 'FSSAI खाद्य लाइसेंस या पंजीकरण संख्या', foodQ({ r: true, licence: true })),
+      F('fssai_until', 'date', 'FSSAI valid until', 'FSSAI वैधता', foodQ({ r: true })),
+      F('allergy_notes', 'longtext', 'Water, hygiene and allergy arrangements', 'पानी, स्वच्छता और एलर्जी की व्यवस्था', foodQ())
+    ]),
+    money
+  ]);
+
+  /* ---------- taxi ---------- */
+  var taxi = business('Taxi or transport service name', 'टैक्सी या परिवहन सेवा का नाम').concat([
+    S('fleet', 'Vehicles', 'वाहन', [
+      F('vehicle_list', 'table', 'Vehicles and rates (private)', 'वाहन और दरें (निजी)', req({ columns: [F('type', 'single', 'Type', 'प्रकार', req({ list: 'vehicle_types' })), F('model', 'text', 'Make and model', 'कंपनी और मॉडल', R), F('number', 'text', 'Registration (number plate)', 'पंजीकरण (नंबर प्लेट)', req({ licence: true })), F('year', 'integer', 'Year', 'वर्ष', req({ min: 1990, max: 2100 })), F('seats', 'integer', 'Passenger seats', 'यात्री सीटें', req({ min: 1, max: 80 })), F('ac', 'yesno', 'AC', 'AC', R), F('fuel', 'single', 'Fuel', 'ईंधन', { options: opts([['petrol', 'Petrol', 'पेट्रोल'], ['diesel', 'Diesel', 'डीज़ल'], ['cng', 'CNG', 'CNG'], ['electric', 'Electric', 'इलेक्ट्रिक']]) }), F('per_km', 'decimal', 'Rate per km ₹', 'प्रति किमी दर ₹', req({ min: 0, max: 10000 })), F('per_day', 'decimal', 'Rate per day ₹', 'प्रतिदिन दर ₹', { min: 0, max: 10000000 }), F('commercial', 'yesno', 'Commercial permit', 'व्यावसायिक परमिट', R), F('permit_until', 'date', 'Permit valid until', 'परमिट वैधता', R), F('insurance_until', 'date', 'Insurance valid until', 'बीमा वैधता', R), F('fitness_until', 'date', 'Fitness certificate valid until', 'फ़िटनेस प्रमाणपत्र वैधता'), F('puc_until', 'date', 'Pollution certificate valid until', 'प्रदूषण प्रमाणपत्र वैधता')] }))
+    ]),
+    S('fares', 'Fare rules (private)', 'किराया नियम (निजी)', [
+      F('min_km', 'integer', 'Minimum km per day', 'प्रतिदिन न्यूनतम किमी', req({ min: 0, max: 2000 })),
+      F('driver_allowance', 'decimal', 'Driver allowance per day ₹', 'चालक भत्ता प्रतिदिन ₹', { min: 0, max: 100000 }),
+      F('night_charge', 'decimal', 'Night halt charge ₹', 'रात्रि विश्राम शुल्क ₹', { min: 0, max: 100000 }),
+      F('waiting_charge', 'decimal', 'Waiting charge per hour ₹', 'प्रति घंटा प्रतीक्षा शुल्क ₹', { min: 0, max: 100000 }),
+      F('extras', 'longtext', 'Toll, parking, state tax and other extras', 'टोल, पार्किंग, राज्य कर और अन्य ख़र्च', R),
+      F('local_packages', 'longtext', 'Local, station or airport and outstation packages', 'स्थानीय, स्टेशन/हवाई अड्डा और बाहरी पैकेज')
+    ]),
+    S('drivers', 'Drivers, area and safety', 'चालक, क्षेत्र और सुरक्षा', [
+      F('driver_count', 'integer', 'Number of drivers', 'चालकों की संख्या', req({ min: 1, max: 5000 })),
+      F('drivers_licensed', 'yesno', 'Do all drivers hold a valid commercial licence?', 'क्या सभी चालकों के पास वैध व्यावसायिक लाइसेंस है?', R),
+      F('police_verified', 'yesno', 'Are all drivers police verified?', 'क्या सभी चालकों का पुलिस सत्यापन हुआ है?', R),
+      F('driver_languages', 'multi', 'Languages drivers speak', 'चालक कौन-सी भाषाएँ बोलते हैं', { list: 'languages_people' }),
+      F('service_area', 'longtext', 'Cities, routes and pilgrimage circuits served', 'सेवा के शहर, मार्ग और तीर्थ परिपथ', R),
+      F('hours_24', 'yesno', 'Available 24 hours?', 'क्या 24 घंटे उपलब्ध?', R),
+      F('first_aid', 'yesno', 'First-aid box and fire extinguisher in vehicles?', 'क्या वाहनों में प्राथमिक उपचार बॉक्स और अग्निशामक है?', R),
+      F('elderly_help', 'yesno', 'Help for elderly or wheelchair passengers?', 'क्या वृद्ध या व्हीलचेयर यात्रियों की सहायता है?'),
+      F('breakdown_plan', 'longtext', 'What happens if a vehicle breaks down?', 'वाहन ख़राब होने पर क्या व्यवस्था है?', R),
+      F('emergency_phone', 'phone', 'Round-the-clock emergency number', '24 घंटे आपात नंबर', R)
+    ]),
+    money
+  ]);
+
+  /* ---------- Pujan Samagri supplier ---------- */
+  var samagri = business('Shop or supplier name', 'दुकान या आपूर्तिकर्ता का नाम').concat([
+    S('supply', 'What you supply', 'आप क्या आपूर्ति करते हैं', [
+      F('categories', 'multi', 'Kinds of material', 'सामग्री के प्रकार', req({ options: opts([['pooja', 'Pooja material', 'पूजा सामग्री'], ['havan', 'Havan Samagri and wood', 'हवन सामग्री और लकड़ी'], ['flowers', 'Flowers and garlands', 'फूल और माला'], ['fruits', 'Fruits, sweets and Prasad items', 'फल, मिठाई और प्रसाद सामग्री'], ['dairy', 'Milk, curd and ghee', 'दूध, दही और घी'], ['vessels', 'Vessels and Kalash (sale or hire)', 'पात्र और कलश (बिक्री या किराया)'], ['cloth', 'Cloth and Vastra', 'वस्त्र'], ['idols', 'Idols, yantra and books', 'प्रतिमा, यंत्र और पुस्तकें'], ['decoration', 'Decoration and tent', 'सजावट और टेंट']]) })),
+      F('kits', 'yesno', 'Do you make ready kits for a named Pooja?', 'क्या आप नामित पूजा की तैयार किट बनाते हैं?', R),
+      F('kit_details', 'longtext', 'Ready kits, with contents and price', 'तैयार किट, सामग्री और मूल्य सहित', { showIf: { field: 'kits', value: 'yes' } }),
+      F('item_list', 'table', 'Items and prices (private)', 'वस्तुएँ और मूल्य (निजी)', req({ columns: [F('item', 'text', 'Item', 'वस्तु', R), F('quality', 'text', 'Quality or brand', 'गुणवत्ता या ब्रांड'), F('unit', 'single', 'Unit', 'इकाई', req({ list: 'units' })), F('pack', 'text', 'Pack size', 'पैक आकार'), F('price', 'decimal', 'Price ₹', 'मूल्य ₹', req({ min: 0, max: 10000000 })), F('stock', 'text', 'Usual stock', 'सामान्य भंडार'), F('lead_days', 'integer', 'Days needed', 'आवश्यक दिन', { min: 0, max: 365 })] })),
+      F('purity', 'longtext', 'How do you make sure material is pure and unadulterated?', 'सामग्री की शुद्धता कैसे सुनिश्चित करते हैं?', R),
+      F('animal_free', 'yesno', 'Do you confirm that no banned wildlife or animal product is supplied?', 'क्या आप पुष्टि करते हैं कि कोई प्रतिबंधित वन्यजीव या पशु उत्पाद नहीं देते?', R),
+      F('substitute_rule', 'longtext', 'What do you do when an item is not available?', 'वस्तु उपलब्ध न होने पर क्या करते हैं?', R),
+      F('fssai_no', 'text', 'FSSAI number, if you supply food items', 'FSSAI संख्या (खाद्य वस्तु देते हों तो)', { licence: true })
+    ]),
+    S('delivery', 'Delivery', 'वितरण', [
+      F('delivery_modes', 'multi', 'How is material delivered?', 'सामग्री कैसे पहुँचती है?', req({ options: opts([['pickup', 'Pickup from shop', 'दुकान से ले जाना'], ['local', 'Local delivery', 'स्थानीय वितरण'], ['temple', 'Delivery at temple or venue', 'मंदिर या स्थल पर वितरण'], ['courier', 'Courier to other cities', 'अन्य शहर कूरियर'], ['export', 'Courier abroad', 'विदेश कूरियर']]) })),
+      F('delivery_area', 'longtext', 'Area served', 'सेवा क्षेत्र', R),
+      F('delivery_charge', 'longtext', 'Delivery charges (private)', 'वितरण शुल्क (निजी)'),
+      F('min_order', 'decimal', 'Minimum order ₹', 'न्यूनतम ऑर्डर ₹', { min: 0, max: 10000000 }),
+      F('urgent', 'yesno', 'Same-day urgent supply?', 'क्या उसी दिन आपात आपूर्ति होती है?'),
+      F('return_rule', 'longtext', 'Return and replacement rules', 'वापसी और बदलने के नियम', R)
+    ]),
+    money
+  ]);
+
+  /* ---------- temple coordinator ---------- */
+  var temple = [
+    contact('Full name of the coordinator', 'समन्वयक का पूरा नाम'),
+    S('authority', 'Your role and authority', 'आपकी भूमिका और अधिकार', [
+      F('role', 'single', 'Your role', 'आपकी भूमिका', req({ options: opts([['trustee', 'Trustee or committee member', 'न्यासी या समिति सदस्य'], ['manager', 'Temple office or manager', 'मंदिर कार्यालय या प्रबंधक'], ['priest', 'Temple priest', 'मंदिर के पुजारी'], ['authorised', 'Authorised coordinator', 'अधिकृत समन्वयक'], ['independent', 'Independent helper (not appointed by the temple)', 'स्वतंत्र सहायक (मंदिर द्वारा नियुक्त नहीं)']]) })),
+      F('authority_letter', 'single', 'Written permission from the temple to coordinate', 'समन्वय हेतु मंदिर की लिखित अनुमति', req({ options: opts([['held', 'I hold it and will show it', 'मेरे पास है और दिखाऊँगा/दिखाऊँगी'], ['applied', 'Applied for', 'आवेदन किया है'], ['none', 'I do not have it', 'मेरे पास नहीं है']]) })),
+      F('experience', 'integer', 'Years doing this work', 'इस कार्य का अनुभव (वर्ष)', req({ min: 0, max: 80 })),
+      idChoice,
+      F('languages', 'multi', 'Languages you speak', 'आप कौन-सी भाषाएँ बोलते हैं', req({ list: 'languages_people' }))
+    ]),
+    S('temple', 'The temple', 'मंदिर', [
+      F('temple_name', 'text', 'Temple name', 'मंदिर का नाम', R),
+      F('deity', 'text', 'Main deity', 'मुख्य देवता', R),
+      F('temple_address', 'longtext', 'Temple address', 'मंदिर का पता', R),
+      F('managed_by', 'text', 'Managed by (trust, board or government body)', 'प्रबंधन (न्यास, बोर्ड या सरकारी निकाय)', R),
+      F('official_website', 'text', 'Official website', 'आधिकारिक वेबसाइट'),
+      F('official_phone', 'phone', 'Temple office phone', 'मंदिर कार्यालय फ़ोन'),
+      F('opening_hours', 'longtext', 'Opening, Aarti and closing times', 'खुलने, आरती और बंद होने का समय', R),
+      F('closed_days', 'longtext', 'Closed days and festival restrictions', 'बंद दिन और त्योहार के प्रतिबंध'),
+      F('temple_rules', 'longtext', 'Dress, entry, photography and ritual rules', 'वेश, प्रवेश, फ़ोटो और अनुष्ठान के नियम', R)
+    ]),
+    S('seva', 'Seva, Anushthan and facilities', 'सेवा, अनुष्ठान और सुविधाएँ', [
+      F('seva_list', 'table', 'Seva and Anushthan offered', 'उपलब्ध सेवा और अनुष्ठान', req({ columns: [F('seva', 'text', 'Seva or Anushthan', 'सेवा या अनुष्ठान', R), F('timing', 'text', 'Time or slot', 'समय या स्लॉट'), F('duration', 'text', 'Duration', 'अवधि'), F('charge', 'decimal', 'Official charge ₹', 'आधिकारिक शुल्क ₹', { min: 0, max: 100000000 }), F('advance_days', 'integer', 'Book days ahead', 'कितने दिन पहले', { min: 0, max: 730 }), F('persons', 'integer', 'Persons allowed', 'अनुमत व्यक्ति', { min: 0, max: 10000 })] })),
+      F('receipt_rule', 'longtext', 'How does the temple give a receipt and confirmation?', 'मंदिर रसीद और पुष्टि कैसे देता है?', R),
+      F('outside_priest', 'yesno', 'May an outside priest or Acharya perform here?', 'क्या बाहरी पुजारी या आचार्य यहाँ अनुष्ठान कर सकते हैं?', R),
+      F('temple_facilities', 'longtext', 'Havan space, hall, prasad, parking, cloak room and help for elderly', 'हवन स्थान, हॉल, प्रसाद, पार्किंग, अमानती कक्ष और वृद्ध सहायता'),
+      F('live_darshan', 'text', 'Official live darshan link, if any', 'आधिकारिक लाइव दर्शन लिंक (यदि हो)'),
+      F('coordination_fee', 'longtext', 'Your coordination charge, shown separately from temple charges (private)', 'आपका समन्वय शुल्क, मंदिर शुल्क से अलग (निजी)')
+    ]),
+    S('terms', 'Cancellation and notes', 'रद्दीकरण और टिप्पणी', [
+      F('cancel_terms', 'longtext', 'Temple cancellation and refund rules', 'मंदिर के रद्दीकरण और वापसी नियम', R),
+      F('notes', 'longtext', 'Anything else', 'अन्य कोई बात')
+    ])
+  ];
+
+  function form(id, en, hi, aboutEn, aboutHi, sections, documents) { return { id: id, name: T(en, hi), about: T(aboutEn, aboutHi), active: true, sections: sections, documents: documents }; }
+  var idDoc = D('identity', 'Identity proof seen (type noted, no number kept)', 'पहचान प्रमाण देखा (प्रकार दर्ज, संख्या नहीं)');
+  var addressDoc = D('address', 'Address proof seen', 'पते का प्रमाण देखा');
+  var consentDoc = D('call', 'Details confirmed by phone or in person', 'विवरण की फ़ोन या प्रत्यक्ष पुष्टि');
+
+  AS.seed.regForms = [
+    form('acharya', 'Acharya', 'आचार्य', 'For learned Acharyas who lead Anushthan, Yagya and Paath.', 'अनुष्ठान, यज्ञ और पाठ का नेतृत्व करने वाले विद्वान आचार्यों के लिए।', clergy('acharya'),
+      [idDoc, addressDoc, D('qualification', 'Qualification certificates or Gurukul letter seen', 'योग्यता प्रमाणपत्र या गुरुकुल पत्र देखा'), D('reference', 'A reference was contacted', 'संदर्भ से संपर्क किया'), consentDoc]),
+    form('priest', 'Priest (Pujari / Pandit)', 'पुजारी (पंडित)', 'For priests and Pandits who perform Pooja, Paath, Jaap, Havan or Katha.', 'पूजा, पाठ, जाप, हवन या कथा करने वाले पुजारी और पंडितों के लिए।', clergy('priest'),
+      [idDoc, addressDoc, D('qualification', 'Training or experience proof seen', 'प्रशिक्षण या अनुभव प्रमाण देखा', false), D('reference', 'A reference was contacted', 'संदर्भ से संपर्क किया'), consentDoc]),
+    form('hotel', 'Hotel and stay vendor', 'होटल और आवास विक्रेता', 'Hotels, Dharamshalas and guest houses, with rooms, facilities and food.', 'होटल, धर्मशाला और अतिथि गृह, कमरे, सुविधाएँ और भोजन सहित।', hotel,
+      [idDoc, D('business', 'Business registration seen', 'व्यवसाय पंजीकरण देखा'), D('stay_licence', 'Stay licence and fire safety papers checked', 'आवास लाइसेंस और अग्नि सुरक्षा पत्र जाँचे'), D('fssai', 'FSSAI licence checked, if food is served', 'भोजन हो तो FSSAI लाइसेंस जाँचा'), D('visit', 'Property visit or photographs checked', 'स्थल निरीक्षण या फ़ोटो जाँचे'), consentDoc]),
+    form('taxi', 'Taxi and transport service', 'टैक्सी और परिवहन सेवा', 'Cars, tempo travellers and buses with rates, permits and drivers.', 'कार, टेम्पो ट्रैवलर और बस, दरें, परमिट और चालक सहित।', taxi,
+      [idDoc, D('business', 'Business registration seen', 'व्यवसाय पंजीकरण देखा'), D('permits', 'Vehicle registration, permits, insurance and fitness checked', 'वाहन पंजीकरण, परमिट, बीमा और फ़िटनेस जाँचे'), D('licences', 'Driver licences and police verification checked', 'चालक लाइसेंस और पुलिस सत्यापन जाँचे'), consentDoc]),
+    form('samagri', 'Pujan Samagri supplier', 'पूजन सामग्री आपूर्तिकर्ता', 'Shops and suppliers of Pooja and Havan material.', 'पूजा और हवन सामग्री की दुकानें और आपूर्तिकर्ता।', samagri,
+      [idDoc, D('business', 'Shop or business registration seen', 'दुकान या व्यवसाय पंजीकरण देखा'), D('food_licence', 'FSSAI checked, if food items are supplied', 'खाद्य वस्तु हो तो FSSAI जाँचा', false), D('sample', 'Sample material or shop checked', 'नमूना सामग्री या दुकान जाँची'), consentDoc]),
+    form('temple', 'Temple coordinator', 'मंदिर समन्वयक', 'People who coordinate Seva and Anushthan at a temple.', 'मंदिर में सेवा और अनुष्ठान का समन्वय करने वाले।', temple,
+      [idDoc, D('authority', 'Temple permission letter checked with the temple office', 'मंदिर अनुमति पत्र की कार्यालय से पुष्टि'), D('temple_office', 'Seva list and charges confirmed with the temple office', 'सेवा सूची और शुल्क की कार्यालय से पुष्टि'), consentDoc])
+  ];
+
+  /* the office is told that an application has arrived; the notice carries nothing from it */
+  AS.seed.templates.registration = T('A new registration application is waiting for review.', 'एक नया पंजीकरण आवेदन जाँच की प्रतीक्षा में है।');
+
+  /* ---------- checks on the forms the admin may change ---------- */
+  AS.REG_TYPES = ['text', 'longtext', 'integer', 'decimal', 'date', 'time', 'yesno', 'single', 'multi', 'phone', 'email', 'table'];
+  /* no question may ask for these */
+  var FORBIDDEN = /aadhaar number|aadhar number|aadhaar no|aadhar no|आधार (संख्या|नंबर|क्रमांक)|\bpan (number|no\b)|पैन (संख्या|नंबर)|bank account|account number|बैंक खाता|\bifsc\b|\botp\b|password|पासवर्ड|\bcvv\b|card number|कार्ड (संख्या|नंबर)|(driving )?licen[cs]e number of (the )?driver|номер (паспорта|карты|счёта|счета)|банковск|пароль|contraseña|cuenta bancaria|número de (tarjeta|cuenta)|mot de passe|compte bancaire|numéro de (carte|compte)|\biban\b/i;
+  AS.regForbidden = function (label) { return FORBIDDEN.test(Object.keys(label).map(function (x) { return String(label[x] || ''); }).join(' | ')); };
+
+  AS.regChecks = function (c, err, label) {
+    var forms = c.regForms;
+    if (!Array.isArray(forms)) { err('chk_file', 'registration forms'); return; }
+    AS.seed.regForms.forEach(function (need) { if (!forms.some(function (f) { return f.id === need.id; })) err('chk_reg_form', need.id); });
+    var idOk = AS.cfg.isId;
+    function options(f, at) {
+      if (f.type !== 'single' && f.type !== 'multi') return;
+      if (f.list) { if (!c.lists[f.list]) err('chk_reg_options', at); return; }
+      if (!Array.isArray(f.options) || !f.options.length) { err('chk_reg_options', at); return; }
+      var seen = {};
+      f.options.forEach(function (o) { if (!idOk(o.id) || seen['$' + o.id]) err('chk_reg_options', at); seen['$' + o.id] = true; label(o.label, at); });
+    }
+    function field(f, at, inTable) {
+      if (!f || !idOk(f.id) || AS.REG_TYPES.indexOf(f.type) < 0 || (inTable && f.type === 'table')) { err('chk_reg_field', at); return; }
+      label(f.label, at);
+      if (AS.regForbidden(f.label)) err('chk_reg_forbidden', at);
+      options(f, at);
+      if (f.type === 'table') {
+        if (!Array.isArray(f.columns) || !f.columns.length) err('chk_reg_field', at);
+        else f.columns.forEach(function (col) { field(col, at + ' ' + (col && col.id), true); });
+      }
+    }
+    forms.forEach(function (form_) {
+      if (!form_ || !idOk(form_.id) || !Array.isArray(form_.sections) || !Array.isArray(form_.documents)) { err('chk_reg_form', form_ && form_.id); return; }
+      var at = 'form ' + form_.id, seen = {}, byId = {};
+      label(form_.name, at);
+      form_.sections.forEach(function (s) {
+        label(s.title, at + ' ' + s.id);
+        s.fields.forEach(function (f) {
+          if (seen['$' + f.id]) err('chk_dup_id', at + ' ' + f.id);
+          seen['$' + f.id] = true; byId['$' + f.id] = f;
+          field(f, at + ' ' + f.id, false);
+        });
+      });
+      /* an application cannot work without a name and a way to reach the applicant */
+      ['name', 'phone'].forEach(function (k) { var f = byId['$' + k]; if (!f || !f.active || !f.required) err('chk_reg_core', at + ' ' + k); });
+      var docs = {};
+      form_.documents.forEach(function (d) { if (!idOk(d.id) || docs['$' + d.id]) err('chk_dup_id', at + ' ' + d.id); docs['$' + d.id] = true; label(d.label, at + ' ' + d.id); });
+    });
+  };
+})();
+
+;
 /* ===== engine.js ===== */
 /* Parameter engine. Everything the admin can change is one "configuration":
    lists, services, booking fields, conditions, feature switches and text changes.
@@ -851,7 +1191,7 @@
   var OPS = ['eq', 'neq', 'in', 'notin', 'gt', 'lt', 'empty', 'notempty'];
   var EFFECTS = ['show', 'hide', 'require'];
   var STAGES = 12; /* stages that have a working form in this version */
-  var FORMAT = 6;
+  var FORMAT = 9;
   var SCALES = ['fixed', 'per_day', 'per_performer', 'per_participant', 'per_block'];
   var SPECIAL = ['service', 'mantra', 'paath', 'temple']; /* answer types whose choices come from their own library */
   var SPECIAL_ID = { service: 'service', mantra: 'mantra', paath: 'paath_text', temple: 'temple' };
@@ -1096,7 +1436,7 @@
   /* Settings saved by an earlier version get the new parts added. Nothing the admin made is removed.
      An admin-made list or field whose key is now used by the app is renamed with "_custom". */
   function upgrade(c) {
-    if (!c || [1, 2, 3, 4, 5].indexOf(c.format) < 0 || !c.lists || !Array.isArray(c.fields) || !Array.isArray(c.conditions) || !Array.isArray(c.services)) return c;
+    if (!c || [1, 2, 3, 4, 5, 6, 7, 8].indexOf(c.format) < 0 || !c.lists || !Array.isArray(c.fields) || !Array.isArray(c.conditions) || !Array.isArray(c.services)) return c;
     var base = seed();
     Object.keys(base.lists).forEach(function (k) {
       if (own(c.lists, k) && !c.lists[k].system) {
@@ -1120,7 +1460,7 @@
       if (!mine) c.fields.push(f);
     });
     base.conditions.forEach(function (r) { if (!c.conditions.some(function (x) { return x.id === r.id; })) c.conditions.push(r); });
-    ['mantras', 'paaths', 'items', 'wiki', 'professionals', 'policies', 'templates', 'legal'].concat(VENUES, CONTENT, MONEY).forEach(function (k) { if (!c[k]) c[k] = base[k]; });
+    ['mantras', 'paaths', 'items', 'wiki', 'professionals', 'policies', 'templates', 'legal', 'regForms', 'testimonials', 'contact'].concat(VENUES, CONTENT, MONEY).forEach(function (k) { if (!c[k]) c[k] = base[k]; });
     ['holdHours', 'remindDays', 'service', 'refundIds', 'fx'].forEach(function (k) { if (c.policies[k] === undefined) c.policies[k] = base.policies[k]; });
     Object.keys(base.templates).forEach(function (k) { if (!own(c.templates, k)) c.templates[k] = base.templates[k]; });
     /* items had no price before version 0.6; built-in items get the sample price, others stay "by quotation" */
@@ -1185,7 +1525,7 @@
       mantras: s.mantras, paaths: s.paaths, items: s.items, wiki: s.wiki, professionals: s.professionals,
       temples: s.temples, hotels: s.hotels, foodPackages: s.foodPackages, vehicles: s.vehicles,
       activities: s.activities, festivals: s.festivals, media: s.media,
-      priceRules: s.priceRules, policies: s.policies, templates: s.templates, legal: s.legal,
+      priceRules: s.priceRules, policies: s.policies, templates: s.templates, legal: s.legal, regForms: s.regForms, testimonials: s.testimonials, contact: s.contact,
       lists: seedLists(), fields: seedFields(), conditions: seedConditions(), switches: switches, text: {}
     });
   }
@@ -1302,6 +1642,9 @@
       ['mantras', 'paaths', 'items', 'wiki', 'professionals'].concat(VENUES, CONTENT, MONEY).forEach(function (k) { rows(k, a[k], b[k]); });
       rows('policies', [{ id: 'money', v: a.policies }], [{ id: 'money', v: b.policies }]);
       rows('legal', [{ id: 'terms', v: a.legal }], [{ id: 'terms', v: b.legal }]);
+      rows('regForms', a.regForms, b.regForms);
+      rows('testimonials', a.testimonials, b.testimonials);
+      rows('contact', [{ id: 'whatsapp', v: a.contact }], [{ id: 'whatsapp', v: b.contact }]);
       rows('templates', Object.keys(a.templates).map(function (k) { return { id: k, v: a.templates[k] }; }), Object.keys(b.templates).map(function (k) { return { id: k, v: b.templates[k] }; }));
       rows('lists', Object.keys(a.lists).map(function (k) { return { id: k, v: a.lists[k] }; }), Object.keys(b.lists).map(function (k) { return { id: k, v: b.lists[k] }; }));
       rows('switches', SWITCHES.map(function (k) { return { id: k, v: a.switches[k] }; }), SWITCHES.map(function (k) { return { id: k, v: b.switches[k] }; }));
@@ -1330,7 +1673,7 @@
     }
     function arr(x) { return Array.isArray(x); }
     try {
-      if (!c || c.format !== FORMAT || !c.policies || !c.templates || !c.legal || VENUES.concat(CONTENT, MONEY).some(function (k) { return !arr(c[k]); }) || !arr(c.professionals) || !arr(c.mantras) || !arr(c.paaths) || !arr(c.items) || !arr(c.wiki) || !arr(c.categories) || !arr(c.services) || !arr(c.fields) || !arr(c.conditions) || !c.lists || !c.switches || !c.text) { err('chk_file', ''); return { errors: errors, warnings: warnings }; }
+      if (!c || c.format !== FORMAT || !c.policies || !c.templates || !c.legal || !c.regForms || !c.testimonials || !c.contact || VENUES.concat(CONTENT, MONEY).some(function (k) { return !arr(c[k]); }) || !arr(c.professionals) || !arr(c.mantras) || !arr(c.paaths) || !arr(c.items) || !arr(c.wiki) || !arr(c.categories) || !arr(c.services) || !arr(c.fields) || !arr(c.conditions) || !c.lists || !c.switches || !c.text) { err('chk_file', ''); return { errors: errors, warnings: warnings }; }
       var catIds = ids(c.categories, 'category');
       c.categories.forEach(function (x) {
         label(x.name, 'category ' + x.id); label(x.note, 'category note ' + x.id);
@@ -1388,12 +1731,15 @@
       moneyChecks(c, err, label, ids, known);
       if (!(c.policies.holdHours >= 1 && c.policies.holdHours <= 720 && c.policies.remindDays >= 0 && c.policies.remindDays <= 60)) err('chk_policy', 'hold and reminder');
       legalChecks(c, err, label);
+      AS.regChecks(c, err, label);
+      AS.testimonialChecks(c, err, label);
+      AS.contactChecks(c, err, label);
       /* messages may use only the three safe words, so nothing private can be merged into them */
       Object.keys(AS.seed.templates).forEach(function (k) {
         var m = c.templates[k], at = 'message ' + k;
         if (!m) { err('chk_file', at); return; }
         label(m, at);
-        [m.en, m.hi].forEach(function (s) { (String(s || '').match(/\{[^}]*\}/g) || []).forEach(function (w) { if (['{booking}', '{service}', '{date}'].indexOf(w) < 0) err('chk_message_word', at + ' ' + w); }); });
+        Object.keys(m).map(function (x) { return m[x]; }).forEach(function (s) { (String(s || '').match(/\{[^}]*\}/g) || []).forEach(function (w) { if (['{booking}', '{service}', '{date}'].indexOf(w) < 0) err('chk_message_word', at + ' ' + w); }); });
       });
       ['modes', 'ritual_modes', 'ritual_types'].forEach(function (k) { if (!own(c.lists, k)) err('chk_missing_list', k); });
       ids(c.conditions, 'condition');
@@ -1438,7 +1784,8 @@
         var v = c.text[k], base = AS.S[k];
         if (!base || !own(AS.S, k)) { err('chk_file', 'text ' + k); return; }
         label(v, 'text ' + k);
-        if (v.en && (placeholders(v.en) !== placeholders(base[0]) || placeholders(v.hi || base[1]) !== placeholders(base[1]))) err('chk_placeholder', 'text ' + k);
+        if (v.en && (placeholders(v.en) !== placeholders(base[0]) || placeholders(v.hi || base[1]) !== placeholders(base[1]) ||
+          AS.EXTRA.some(function (x) { return v[x] && placeholders(v[x]) !== placeholders(base[0]); }))) err('chk_placeholder', 'text ' + k);
       });
     } catch (e) { err('chk_file', ''); }
     return { errors: errors, warnings: warnings };
@@ -1685,7 +2032,7 @@
         var at = 'terms ' + need.id;
         if (!x || !x.title || !x.body) { err('chk_legal', at); return; }
         label(x.title, at); label(x.body, at);
-        [x.body.en, x.body.hi].forEach(function (text) {
+        Object.keys(x.body).map(function (n) { return x.body[n]; }).forEach(function (text) {
           (String(text || '').match(/\{[^}]*\}/g) || []).forEach(function (w) { if (AS.legalWords.indexOf(w) < 0) err('chk_message_word', at + ' ' + w); });
         });
       });
@@ -1967,10 +2314,35 @@
       }
       if (o) updated++; else { o = { id: id }; out.push(o); added++; }
       if (number) o.value = number;
-      o.label = { en: en, hi: hi }; o.active = active;
+      /* a column that is absent leaves that language as it was; an empty cell clears it */
+      var label = copy(o.label || {});
+      label.en = en; label.hi = hi;
+      [['ru', 'russian'], ['es', 'spanish'], ['fr', 'french']].forEach(function (x) {
+        var at = head.indexOf(x[1]);
+        if (at < 0) return;
+        var v = (r[at] || '').trim();
+        if (v) label[x[0]] = v.slice(0, 120); else delete label[x[0]];
+      });
+      o.label = label; o.active = active;
       if (listObj.parentList) o.parent = parent;
     });
     return problems.length ? { ok: false, problems: problems } : { ok: true, options: out, added: added, updated: updated };
+  };
+
+  AS.coverage = function (config) {
+    var texts = [];
+    (function walk(x) {
+      if (Array.isArray(x)) x.forEach(walk);
+      else if (x && typeof x === 'object') {
+        if (typeof x.en === 'string' && typeof x.hi === 'string') { if (x.en.trim()) texts.push(x); }
+        else Object.keys(x).forEach(function (k) { if (k !== 'text') walk(x[k]); });
+      }
+    })(config);
+    var keys = Object.keys(AS.S);
+    return AS.LANGUAGES.filter(function (l) { return AS.EXTRA.indexOf(l.id) >= 0; }).map(function (l) {
+      return { id: l.id, name: l.name, uiTotal: keys.length, uiMissing: keys.filter(function (k) { return !AS.SX[l.id][k] && !(config.text[k] && config.text[k][l.id]); }).length,
+        contentTotal: texts.length, contentMissing: texts.filter(function (x) { return !String(x[l.id] || '').trim() && !AS.builtContent(l.id, x.en); }).length };
+    });
   };
 
   /* ---------- what devotee screens read ---------- */
@@ -2759,7 +3131,11 @@
   }
   function T(en, hi) { return { en: en, hi: hi }; }
   function words(key) { var pair = AS.S[key]; return pair ? T(pair[0], pair[1]) : T(key, key); }
-  function join(a, b) { return T(a.en + ': ' + b.en, (a.hi || a.en) + ': ' + (b.hi || b.en)); }
+  function join(a, b) {
+    var out = T(a.en + ': ' + b.en, (a.hi || a.en) + ': ' + (b.hi || b.en));
+    AS.EXTRA.forEach(function (x) { if (a[x] || b[x]) out[x] = (a[x] || a.en) + ': ' + (b[x] || b.en); });
+    return out;
+  }
 
   /* The estimate for a set of booking answers. Hidden answers are ignored. */
   fin.lines = function (c, answers, today) {
@@ -2797,6 +3173,7 @@
       var role = cfg.byId(c.lists.pro_roles.options, n.role);
       var rule = fin.pickRule(c, component, n.role, ctx);
       var label = T(role.label.en + ' × ' + n.count, (role.label.hi || role.label.en) + ' × ' + n.count);
+      AS.EXTRA.forEach(function (x) { if (role.label[x]) label[x] = role.label[x] + ' × ' + n.count; });
       out.push(rule ? priced(rule, 'team_' + n.role, component, label, n.count) : line('team_' + n.role, component, label, null, { taxCategory: 'priest_service' }));
     });
 
@@ -3715,8 +4092,16 @@
     if (ops.reviewed(id, subject)) return no('ops_reviewed');
     var rating = Number(input.rating);
     if (!(rating >= 1 && rating <= 5 && Math.floor(rating) === rating)) return no('ops_rating');
+    /* showing the words on the home page needs its own permission, for the service rating only */
+    var home = null;
+    if (subject === 'service' && input.homeConsent === true) {
+      var shownName = named(input.homeName).slice(0, 60);
+      if (!named(input.text)) return no('tm_need_words');
+      if (AS.hasContactDetail(shownName) || AS.hasContactDetail(input.text)) return no('tm_private');
+      home = { name: shownName, at: stamp() };
+    }
     var list = ops.reviews();
-    list.unshift({ id: 'rv' + (list.length + 1), booking: id, subject: subject, service: order.service, rating: rating, text: named(input.text).slice(0, 600), at: stamp(), state: 'waiting', reason: '', by: '' });
+    list.unshift({ id: 'rv' + (list.length + 1), booking: id, subject: subject, service: order.service, rating: rating, text: named(input.text).slice(0, 600), at: stamp(), state: 'waiting', reason: '', by: '', home: home, featured: false });
     AS.store.set('reviews', list);
     ops.notify('staff', 'attention', order);
     return { ok: true };
@@ -3733,8 +4118,38 @@
     if (!named(input.by)) return no('o_need_name');
     if (!show && HIDE_REASONS.indexOf(input.reason) < 0) return no('ops_hide_reason');
     r.state = show ? 'shown' : 'hidden'; r.reason = show ? '' : input.reason; r.by = named(input.by);
+    if (!show) r.featured = false;
     AS.store.set('reviews', list);
     return { ok: true };
+  };
+  /* only a checked rating whose writer gave permission can be put on the home page */
+  ops.feature = function (reviewId, on, by) {
+    var list = ops.reviews(), r = list.filter(function (x) { return x.id === reviewId; })[0];
+    if (!r) return no('o_missing');
+    if (!named(by)) return no('o_need_name');
+    if (on && r.state !== 'shown') return no('tm_check_first');
+    if (on && !r.home) return no('tm_no_consent');
+    r.featured = !!on; r.featuredBy = named(by);
+    AS.store.set('reviews', list);
+    return { ok: true };
+  };
+  /* the writer may take the permission back at any time */
+  ops.withdrawHome = function (reviewId) {
+    var list = ops.reviews(), r = list.filter(function (x) { return x.id === reviewId; })[0];
+    if (!r || !r.home) return no('o_missing');
+    r.home = null; r.featured = false;
+    AS.store.set('reviews', list);
+    return { ok: true };
+  };
+  /* what the home page shows: the office's published testimonials and featured ratings */
+  ops.testimonials = function () {
+    var featured = ops.reviews().filter(function (r) { return r.featured && r.home && r.state === 'shown'; }).map(function (r) {
+      return { source: 'booking', name: r.home.name, place: '', service: r.service, stars: r.rating, text: { en: r.text, hi: r.text }, date: r.at.slice(0, 10) };
+    });
+    var office = cfg.active().testimonials.filter(function (x) { return x.active && x.consent; }).map(function (x) {
+      return { source: 'office', name: x.name, place: x.place, service: x.service, stars: x.stars, text: x.text, date: x.date };
+    });
+    return featured.concat(office).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : 0; });
   };
   ops.tickets = function () { return stored('tickets'); };
   ops.addTicket = function (input) {
@@ -3841,13 +4256,18 @@
     var names = c.policies.refundIds.map(function (id) { var o = cfg.byId(c.lists.id_types.options, id); return o ? pick(o.label, lang) : id; });
     var using = lang || (AS.prefs && AS.prefs.lang) || 'en';
     return { ackHours: s.ackHours, resolveDays: s.resolveDays, idDays: s.idDays, sendDays: s.sendDays, bankMin: s.bankMin, bankMax: s.bankMax,
-      refundIds: names.join(using === 'hi' ? ' या ' : ' or '),
-      officer: officer.name ? officer.name + (officer.contact ? ', ' + officer.contact : '') : (using === 'hi' ? 'अभी नियुक्त नहीं' : 'not yet appointed') };
+      refundIds: names.join({ hi: ' या ', ru: ' или ', es: ' o ', fr: ' ou ' }[using] || ' or '),
+      officer: officer.name ? officer.name + (officer.contact ? ', ' + officer.contact : '') : ({ hi: 'अभी नियुक्त नहीं', ru: 'пока не назначен', es: 'aún no designado', fr: 'pas encore désigné' }[using] || 'not yet appointed') };
   }
   function replace(text, values) { return String(text).replace(/\{(\w+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(values, k) ? values[k] : m; }); }
   legal.fill = function (text, config) { return replace(text, words(config, '')); };
   legal.fillIn = function (text, lang, config) { return replace(text, words(config, lang)); };
-  legal.paragraphs = function (section, config) { return legal.fill(AS.L(section.body), config).split(/\n\s*\n/).filter(function (p) { return p.trim(); }); };
+  legal.shownText = function (section, config) {
+    var lang = (AS.prefs && AS.prefs.lang) || 'en';
+    var own = section.body[lang] ? lang : 'en';
+    return legal.fillIn(section.body[own] || '', own, config);
+  };
+  legal.paragraphs = function (section, config) { return legal.shownText(section, config).split(/\n\s*\n/).filter(function (p) { return p.trim(); }); };
 
   /* Saturdays and Sundays are skipped; holidays are not known to the app */
   legal.addWorkingDays = function (iso, n) {
@@ -4077,7 +4497,7 @@
       var rules = wording();
       order.agreement = { code: code, facts: agreement.facts(order), sections: copy(rules.sections.map(function (s) {
         var body = {};
-        ['en', 'hi'].forEach(function (lang) { body[lang] = legal.fillIn(s.body[lang], lang); });
+        Object.keys(s.body).forEach(function (lang) { body[lang] = legal.fillIn(s.body[lang], lang); });
         return { id: s.id, title: s.title, body: body };
       })), signatures: {}, inForceAt: '' };
     }
@@ -4091,6 +4511,246 @@
     else if (party !== 'client' && !order.agreement.signatures.client) ops.notify('customer', 'sign', order);
     return { ok: true, order: order };
   };
+})();
+
+;
+/* ===== registration.js ===== */
+/* Registration applications: checking answers, saving, the office's review and approval.
+   Answers are PRIVATE: kept apart from the settings, never published or exported with them.
+   DEMO: kept on this device only; nobody receives them yet. */
+(function () {
+  'use strict';
+  var AS = window.AS, cfg = AS.cfg;
+  var reg = AS.reg = {};
+  var MAX_ROWS = 40;
+  var OPEN = ['submitted', 'under_review', 'more_info'];
+  function own(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function named(x) { return String(x === undefined || x === null ? '' : x).trim(); }
+  function copy(x) { return JSON.parse(JSON.stringify(x)); }
+  function no(key, more) { var r = { ok: false, error: key }; if (more) Object.keys(more).forEach(function (k) { r[k] = more[k]; }); return r; }
+
+  reg.form = function (kind, config) { return (config || cfg.published()).regForms.filter(function (f) { return f.id === kind; })[0] || null; };
+  reg.forms = function () { return cfg.published().regForms.filter(function (f) { return f.active; }); };
+  reg.options = function (f, config) {
+    var c = config || cfg.published();
+    if (f.type === 'yesno') return [{ id: 'yes', label: { en: 'Yes', hi: 'हाँ' } }, { id: 'no', label: { en: 'No', hi: 'नहीं' } }];
+    if (f.list) return c.lists[f.list] ? c.lists[f.list].options.filter(function (o) { return o.active !== false; }) : [];
+    return f.options || [];
+  };
+  reg.shown = function (f, answers) { return f.active && (!f.showIf || answers[f.showIf.field] === f.showIf.value); };
+  reg.fields = function (form) { return form.sections.reduce(function (a, s) { return a.concat(s.fields); }, []); };
+  function empty(v) { return v === undefined || v === null || (Array.isArray(v) ? !v.length : String(v).trim() === ''); }
+
+  /* identity numbers must not slip in through an ordinary text box */
+  reg.looksLikeIdNumber = function (text) {
+    var s = String(text);
+    if (/(^|[^0-9])[2-9][0-9]{3}[ -]?[0-9]{4}[ -]?[0-9]{4}([^0-9]|$)/.test(s)) return true; /* twelve digits like Aadhaar */
+    if (/[A-Z]{5}[0-9]{4}[A-Z]/i.test(s)) return true; /* PAN, also inside a GST number */
+    return false;
+  };
+
+  /* one answer; returns an error key or null */
+  reg.checkValue = function (f, value, config) {
+    if (empty(value)) return f.required ? 'err_required' : null;
+    if (f.type === 'single' || f.type === 'yesno' || f.type === 'multi') {
+      var allowed = reg.options(f, config).map(function (o) { return o.id; });
+      var given = f.type === 'multi' ? [].concat(value) : [value];
+      return given.every(function (v) { return allowed.indexOf(v) >= 0; }) ? null : 'reg_bad_choice';
+    }
+    var s = String(value).trim();
+    if (f.type === 'integer' || f.type === 'decimal') {
+      var n = Number(s);
+      if (!(f.type === 'integer' ? /^\d+$/ : /^\d+(\.\d{1,2})?$/).test(s) || !isFinite(n)) return 'err_number';
+      return n < (f.min === undefined ? 0 : f.min) || n > (f.max === undefined ? 100000000 : f.max) ? 'reg_range' : null;
+    }
+    if (f.type === 'date') return /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(new Date(s + 'T00:00:00').getTime()) ? null : 'reg_bad_date';
+    if (f.type === 'time') return /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? null : 'reg_bad_time';
+    if (f.type === 'phone') { var digits = s.replace(/[ -]/g, '').replace(/^\+/, ''); return /^\+?[0-9 -]+$/.test(s) && digits.length >= 10 && digits.length <= 14 ? null : 'reg_bad_phone'; }
+    if (f.type === 'email') return s.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? null : 'reg_bad_email';
+    if (s.length > (f.type === 'longtext' ? 1500 : 200)) return 'reg_too_long';
+    if (!f.licence && reg.looksLikeIdNumber(s)) return 'reg_no_id_numbers';
+    return null;
+  };
+
+  /* all answers; errors are keyed by question id, or id.row.column inside a table */
+  reg.validate = function (kind, answers, config) {
+    var form = reg.form(kind, config), errors = {};
+    if (!form) return { form: 'o_missing' };
+    reg.fields(form).forEach(function (f) {
+      if (!reg.shown(f, answers)) return;
+      if (f.type !== 'table') {
+        var e = reg.checkValue(f, answers[f.id], config);
+        if (e) errors[f.id] = e;
+        return;
+      }
+      var rows = (answers[f.id] || []).filter(function (row) { return Object.keys(row).some(function (k) { return !empty(row[k]); }); });
+      if (!rows.length) { if (f.required) errors[f.id] = 'reg_need_row'; return; }
+      if (rows.length > MAX_ROWS) errors[f.id] = 'reg_too_many';
+      (answers[f.id] || []).forEach(function (row, i) {
+        if (!Object.keys(row).some(function (k) { return !empty(row[k]); })) return;
+        f.columns.forEach(function (col) {
+          if (!col.active) return;
+          var e2 = reg.checkValue(col, row[col.id], config);
+          if (e2) errors[f.id + '.' + i + '.' + col.id] = e2;
+        });
+      });
+    });
+    return errors;
+  };
+
+  /* only answers to questions that are shown are kept; empty rows are dropped */
+  reg.clean = function (kind, answers) {
+    var form = reg.form(kind), out = {};
+    reg.fields(form).forEach(function (f) {
+      if (!reg.shown(f, answers) || !own(answers, f.id)) return;
+      var v = answers[f.id];
+      if (f.type === 'table') {
+        var rows = (v || []).map(function (row) {
+          var r = {};
+          f.columns.forEach(function (col) { if (col.active && !empty(row[col.id])) r[col.id] = String(row[col.id]).trim(); });
+          return r;
+        }).filter(function (r) { return Object.keys(r).length; });
+        if (rows.length) out[f.id] = rows;
+      } else if (!empty(v)) out[f.id] = Array.isArray(v) ? v.slice() : String(v).trim();
+    });
+    return out;
+  };
+
+  reg.all = function () { var x = AS.store.get('registrations', []); return Array.isArray(x) ? x : []; };
+  reg.get = function (id) { return reg.all().filter(function (r) { return r.id === id; })[0] || null; };
+  function save(record) {
+    var list = reg.all(), found = false;
+    list = list.map(function (r) { if (r.id === record.id) { found = true; return record; } return r; });
+    if (!found) list.unshift(record);
+    AS.store.set('registrations', list.slice(0, 200));
+  }
+  function note(record, action, who, text) { record.history.push({ at: new Date().toISOString(), action: action, who: who || '', note: text || '', state: record.state }); }
+  function digitsOf(p) { return String(p || '').replace(/\D/g, '').slice(-10); }
+
+  reg.DECLARATIONS = ['true_details', 'consent', 'adult', 'terms'];
+  /* input: answers, declarations {true_details, consent, adult, terms}; id when sending corrections */
+  reg.submit = function (kind, answers, declarations, id) {
+    var form = reg.form(kind);
+    if (!form || !form.active) return no('reg_closed');
+    if (cfg.preview) return no('o_preview');
+    var errors = reg.validate(kind, answers);
+    if (Object.keys(errors).length) return no('reg_fix', { errors: errors });
+    if (!reg.DECLARATIONS.every(function (k) { return declarations && declarations[k] === true; })) return no('reg_need_declarations');
+    var clean = reg.clean(kind, answers);
+    var record = null;
+    if (id) {
+      record = reg.get(id);
+      if (!record || record.kind !== kind || record.state !== 'more_info') return no('o_state');
+      record = copy(record);
+      /* anything may have changed, so the office checks the papers again */
+      record.docs = {};
+    }
+    var twin = reg.all().filter(function (r) { return r.id !== id && r.kind === kind && OPEN.concat(['approved']).indexOf(r.state) >= 0 && digitsOf(r.answers.phone) === digitsOf(clean.phone); })[0];
+    if (twin) return no('reg_duplicate', { other: twin.id });
+    if (!record) {
+      var counters = AS.store.get('counters', {}) || {};
+      counters.registration = (counters.registration || 0) + 1;
+      AS.store.set('counters', counters);
+      record = { id: 'DEMO-REG-' + ('000' + counters.registration).slice(-4), kind: kind, at: new Date().toISOString(), state: 'submitted', docs: {}, history: [], reason: '', reviewer: '' };
+    }
+    record.answers = clean;
+    record.state = 'submitted'; record.reason = '';
+    record.declared = { at: new Date().toISOString(), terms: AS.legal && AS.legal.record() };
+    note(record, id ? 'rh_resubmitted' : 'rh_submitted', 'applicant');
+    save(record);
+    if (AS.ops) AS.ops.notify('staff', 'registration', null);
+    return { ok: true, record: record };
+  };
+
+  reg.documents = function (record) { var f = reg.form(record.kind); return f ? f.documents.filter(function (d) { return d.active; }) : []; };
+  reg.missingDocuments = function (record) { return reg.documents(record).filter(function (d) { return d.required && !record.docs[d.id]; }); };
+  function begin(id, states) {
+    var r = reg.get(id);
+    if (!r) return { error: 'o_missing' };
+    if (states.indexOf(r.state) < 0) return { error: 'o_state' };
+    return { record: copy(r) };
+  }
+  /* a tick records who looked at a paper and when; no copy or number of it is kept */
+  reg.checkDocument = function (id, docId, seen, by) {
+    var x = begin(id, ['submitted', 'under_review']);
+    if (x.error) return no(x.error);
+    if (!named(by)) return no('o_need_name');
+    if (!reg.documents(x.record).some(function (d) { return d.id === docId; })) return no('o_state');
+    if (seen) x.record.docs[docId] = { by: named(by), at: new Date().toISOString() }; else delete x.record.docs[docId];
+    if (x.record.state === 'submitted') { x.record.state = 'under_review'; note(x.record, 'rh_review', named(by)); }
+    save(x.record);
+    return { ok: true, record: x.record };
+  };
+  var STEPS = { under_review: ['submitted'], more_info: ['submitted', 'under_review'], approved: ['under_review', 'suspended'], rejected: ['submitted', 'under_review', 'more_info'], suspended: ['approved'] };
+  var ACTIONS = { under_review: 'rh_review', more_info: 'rh_more', approved: 'rh_approved', rejected: 'rh_rejected', suspended: 'rh_suspended' };
+  reg.decide = function (id, state, input) {
+    if (!own(STEPS, state)) return no('o_state');
+    var x = begin(id, STEPS[state]);
+    if (x.error) return no(x.error);
+    if (!named(input.by)) return no('o_need_name');
+    if (['more_info', 'rejected', 'suspended'].indexOf(state) >= 0 && !named(input.reason)) return no('o_need_reason');
+    if (state === 'approved') {
+      var missing = reg.missingDocuments(x.record);
+      if (missing.length) return no('reg_need_documents', { missing: missing.map(function (d) { return d.id; }) });
+      /* a licence that has already run out cannot be approved */
+      if (reg.expired(x.record).length) return no('reg_expired');
+    }
+    x.record.state = state; x.record.reviewer = named(input.by);
+    x.record.reason = state === 'approved' || state === 'under_review' ? '' : named(input.reason).slice(0, 500);
+    note(x.record, ACTIONS[state], named(input.by), x.record.reason);
+    save(x.record);
+    return { ok: true, record: x.record };
+  };
+  /* "valid until" dates that are in the past */
+  reg.expired = function (record, today) {
+    var form = reg.form(record.kind), day = today || cfg.today(), out = [];
+    if (!form) return out;
+    reg.fields(form).forEach(function (f) {
+      if (f.type === 'date' && /_until$/.test(f.id) && record.answers[f.id] && record.answers[f.id] < day) out.push({ field: f, row: null });
+      if (f.type !== 'table') return;
+      (record.answers[f.id] || []).forEach(function (row, i) {
+        f.columns.forEach(function (col) { if (col.type === 'date' && /_until$/.test(col.id) && row[col.id] && row[col.id] < day) out.push({ field: col, row: i }); });
+      });
+    });
+    return out;
+  };
+  /* the applicant, or the office on request, may remove an application altogether */
+  reg.remove = function (id) {
+    if (!reg.get(id)) return no('o_missing');
+    AS.store.set('registrations', reg.all().filter(function (r) { return r.id !== id; }));
+    return { ok: true };
+  };
+  reg.answerText = function (f, value) {
+    if (empty(value)) return '—';
+    if (f.type === 'single' || f.type === 'multi' || f.type === 'yesno') {
+      var list = reg.options(f);
+      return [].concat(value).map(function (v) { var o = list.filter(function (x) { return x.id === v; })[0]; return o ? AS.L(o.label) : v; }).join(', ');
+    }
+    return String(value);
+  };
+  /* "id | English | Hindi" lines typed by the admin become choices */
+  reg.parseOptions = function (text) {
+    var out = [], used = [];
+    String(text || '').split('\n').forEach(function (line) {
+      var parts = line.split('|').map(function (p) { return p.trim(); });
+      if (!parts[0]) return;
+      var id, en, hi;
+      if (parts.length >= 3) { id = parts[0]; en = parts[1]; hi = parts[2]; } else { en = parts[0]; hi = parts[1] || ''; id = cfg.makeId(en, used); }
+      used.push(id);
+      var label = { en: en, hi: hi };
+      AS.EXTRA.forEach(function (x, i) { if (parts[3 + i]) label[x] = parts[3 + i]; });
+      out.push({ id: id, label: label });
+    });
+    return out;
+  };
+  reg.optionsText = function (options) {
+    return (options || []).map(function (o) {
+      var parts = [o.id, o.label.en, o.label.hi];
+      if (AS.EXTRA.some(function (x) { return o.label[x]; })) parts = parts.concat(AS.EXTRA.map(function (x) { return o.label[x] || ''; }));
+      return parts.join(' | ');
+    }).join('\n');
+  };
+  reg.OPEN = OPEN;
 })();
 
 ;

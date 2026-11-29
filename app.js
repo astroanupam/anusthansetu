@@ -3,13 +3,13 @@
 (function () {
   'use strict';
   var AS = window.AS, h = AS.h, t = AS.t, icon = AS.icon;
-  AS.VERSION = '0.7';
+  AS.VERSION = '0.10';
   var SWITCH_OF = { temples: 'temples', online: 'online', priests: 'priests', 'travel-stay': 'stay', festivals: 'festival', 'live-darshan': 'darshan' };
   function enabled(items, key) { return items.filter(function (n) { var s = SWITCH_OF[n[key]]; return !s || AS.on(s); }); }
 
   var NAV = [['#/', 'nav_home', 'home'], ['#/catalog/pooja-paath', 'nav_pooja', 'catalog/pooja-paath'], ['#/catalog/jaap-anushthan', 'nav_jaap', 'catalog/jaap-anushthan'], ['#/catalog/katha', 'nav_katha', 'catalog/katha'],
     ['#/temples', 'nav_temple', 'temples'], ['#/online', 'nav_online', 'online'], ['#/priests', 'nav_priest', 'priests'], ['#/travel-stay', 'nav_travel', 'travel-stay'],
-    ['#/festivals', 'nav_festivals', 'festivals'], ['#/live-darshan', 'nav_darshan', 'live-darshan'], ['#/my', 'nav_my', 'my'], ['#/support', 'nav_support', 'support'], ['#/wiki', 'nav_wiki', 'wiki'], ['#/more', 'nav_more', 'more']];
+    ['#/festivals', 'nav_festivals', 'festivals'], ['#/live-darshan', 'nav_darshan', 'live-darshan'], ['#/my', 'nav_my', 'my'], ['#/register', 'reg_nav', 'register'], ['#/support', 'nav_support', 'support'], ['#/wiki', 'nav_wiki', 'wiki'], ['#/more', 'nav_more', 'more']];
   var TABS = [['#/', 'nav_home', 'home', 'home'], ['#/book', 'nav_book', 'plus', 'book'], ['#/my', 'nav_my', 'list', 'my'], ['#/wiki', 'nav_wiki', 'wiki', 'wiki'], ['#/more', 'nav_more', 'more', 'more']];
 
   var sizeOpen = false;
@@ -21,9 +21,9 @@
   AS.resolve = function (hash) {
     var r = AS.route(hash);
     var fn = Object.prototype.hasOwnProperty.call(AS.pages, r.name) ? AS.pages[r.name] : null;
-    var takesArg = ['catalog', 'priest', 'temple', 'order', 'document', 'service', 'book', 'draft', 'wiki', 'my', 'partner', 'admin', 'agreement'].indexOf(r.name) >= 0;
+    var takesArg = ['catalog', 'priest', 'temple', 'order', 'document', 'service', 'book', 'draft', 'wiki', 'my', 'partner', 'admin', 'agreement', 'register'].indexOf(r.name) >= 0;
     /* a printable document has two parts: the booking number and the document number */
-    var page = r.name === 'document' ? (fn ? fn(r.arg, r.third) : null) : fn && !r.extra && (takesArg || !r.arg) ? fn(r.arg) : null; /* a null page means not found */
+    var page = r.name === 'document' || r.name === 'register' ? (fn ? fn(r.arg, r.third) : null) : fn && !r.extra && (takesArg || !r.arg) ? fn(r.arg) : null; /* a null page means not found */
     return page || AS.ui.page(t('not_found'), null, h('a', { href: '#/', class: 'btn' }, t('go_home')));
   };
 
@@ -41,6 +41,24 @@
     return h('button', attrs, kids);
   }
 
+  function languagePicker() {
+    var el = h('select', { class: 'ctl lang-pick', 'data-focus': 'lang', 'aria-label': t('set_lang'), title: t('set_lang') },
+      AS.LANGUAGES.map(function (x) { return h('option', { value: x.id, lang: x.id, selected: AS.prefs.lang === x.id }, x.name); }));
+    el.addEventListener('change', function () { AS.setPref('lang', el.value); AS.render(true); });
+    return el;
+  }
+  /* said in the chosen language and in English, so nobody agrees to terms thinking they were translated */
+  var PENDING = {
+    ru: 'Машинный перевод, не проверен. Услуги, справка, анкеты и условия показаны на английском.',
+    es: 'Traducción automática sin revisar. Servicios, guías, registro y condiciones, en inglés.',
+    fr: 'Traduction automatique non relue. Services, guides, inscription et conditions en anglais.'
+  };
+  function translationNote() {
+    var lang = AS.prefs.lang;
+    if (!PENDING[lang]) return null;
+    return h('div', { class: 'lang-bar', role: 'note' }, h('p', { lang: lang }, PENDING[lang]),
+      h('p', { lang: 'en' }, 'Machine translation, not yet checked. Services, guides, registration forms and terms are in English.'));
+  }
   function header(r, locked) {
     var dark = AS.isDark();
     var sizePanel = sizeOpen ? h('div', { class: 'size-panel card', id: 'size-panel', role: 'group', 'aria-label': t('set_size') },
@@ -53,7 +71,7 @@
       h('div', { class: 'top-row wrap' },
         h(locked ? 'span' : 'a', { href: locked ? null : '#/', class: 'brand' }, icon('logo'), h('span', null, h('strong', null, 'ANUSHTHAN SETU'), h('small', null, AS.prefs.lang === 'hi' ? t('tagline') : 'अनुष्ठान सेतु'))),
         h('div', { class: 'controls' },
-          control({ 'data-focus': 'lang', lang: AS.prefs.lang === 'hi' ? 'en' : 'hi', onclick: function () { AS.setPref('lang', AS.prefs.lang === 'hi' ? 'en' : 'hi'); AS.render(true); } }, t('set_lang_switch')),
+          languagePicker(),
           control({ 'data-focus': 'theme', 'aria-label': t('set_theme_toggle'), title: t('set_theme_toggle'), onclick: function () { AS.setPref('theme', AS.isDark() ? 'light' : 'dark'); AS.render(true); } }, icon(dark ? 'sun' : 'moon')),
           control({ 'data-focus': 'size', 'aria-label': t('set_size'), title: t('set_size'), 'aria-expanded': String(sizeOpen), onclick: function () { sizeOpen = !sizeOpen; AS.render(true); } }, 'अ A'),
           sizePanel)),
@@ -74,10 +92,14 @@
     app.textContent = '';
     app.appendChild(header(r, locked));
     app.appendChild(h('div', { class: 'demo-bar', role: 'note' }, t('demo_bar')));
+    var pending = translationNote();
+    if (pending) app.appendChild(pending);
     if (AS.cfg.preview) app.appendChild(h('div', { class: 'preview-bar', role: 'note' }, h('span', null, t('preview_bar')),
       h('button', { type: 'button', class: 'btn small', onclick: function () { AS.cfg.preview = false; AS.wizard.reset(); if (location.hash === '#/admin/publish') AS.render(false); else location.hash = '#/admin/publish'; } }, t('exit_preview'))));
     app.appendChild(h('main', { id: 'main', tabindex: '-1' }, page.node));
     app.appendChild(h('footer', { class: 'foot' }, h('div', { class: 'wrap' }, h('strong', null, 'ANUSHTHAN SETU'), h('p', null, t('disclaimer')), locked ? null : h('p', null, h('a', { href: '#/terms' }, t('terms_title')))))); 
+    var chat = locked ? null : AS.ui.whatsapp('wa-float', t('wa_short'));
+    if (chat) app.appendChild(chat);
     if (!locked) app.appendChild(h('nav', { class: 'tabs', 'aria-label': t('nav_tabs') }, TABS.map(function (x) {
       return h('a', { href: x[0], 'aria-current': current(x[3], r) }, icon(x[2]), h('span', null, t(x[1])));
     })));
