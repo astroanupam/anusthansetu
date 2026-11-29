@@ -4,6 +4,9 @@
   'use strict';
   var AS = window.AS, h = AS.h, t = AS.t, L = AS.L, icon = AS.icon;
   var ui = AS.ui = {};
+  /* under the heading, and at the end, of anything that is printed */
+  ui.docBrand = function () { return h('p', { class: 'doc-brand' }, AS.brandText('brand_by') + ' · ' + AS.brandText('brand_tagline')); };
+  ui.docCredit = function () { return h('p', { class: 'doc-credit' }, AS.brandText('brand_rights') + ' ' + AS.brandText('brand_developed')); };
 
   ui.page = function (title, intro) {
     var nodes = Array.prototype.slice.call(arguments, 2);
@@ -38,6 +41,14 @@
   }
   function inGroup(s, group) { return AS.find('categories', s.category).group === group; }
 
+  /* a numbered group of services in their order; the section disappears if the admin switches the category off */
+  function numberedSection(id, introKey, wikiId, more) {
+    var category = AS.data.categories.filter(function (c) { return c.id === id; })[0];
+    var list = category ? AS.data.services.filter(function (s) { return s.category === id; }) : [];
+    if (!list.length) return null;
+    return ui.section(L(category.name), '#/catalog/' + id, h('p', { class: 'muted' }, t(introKey), ' ', ui.wikiLink(wikiId)), more || null,
+      h('ol', { class: 'sanskar-list' }, list.map(function (s) { return h('li', null, h('a', { class: 'card sanskar', href: '#/service/' + s.id }, h('span', { class: 'num', 'aria-hidden': 'true' }), h('strong', null, L(s.name)))); })));
+  }
   AS.pages.home = function () {
     var input = h('input', { type: 'search', id: 'home-search', placeholder: t('search_ph'), maxlength: '80', autocomplete: 'off' });
     var form = h('form', { class: 'search', role: 'search', onsubmit: function (e) {
@@ -45,15 +56,19 @@
     } }, h('label', { for: 'home-search', class: 'sr' }, t('search_label')), input, h('button', { type: 'submit', class: 'btn gold' }, t('search_go')));
 
     var hero = h('div', { class: 'hero' }, h('div', { class: 'wrap hero-in' },
-      h('div', null, h('p', { class: 'eyebrow' }, 'अनुष्ठान सेतु · ANUSHTHAN SETU'), h('h1', null, t('hero_title')), h('p', null, t('hero_text')), form,
+      h('div', null, h('p', { class: 'eyebrow' }, AS.BRAND.hindiName + ' · ' + AS.BRAND.name), h('p', { class: 'hero-by' }, AS.brandText('brand_by')), h('p', { class: 'hero-tagline' }, AS.brandText('brand_tagline')),
+        h('h1', null, t('hero_title')), h('p', null, AS.brandText('brand_description')), form,
         h('a', { href: '#/book', class: 'btn light' }, t('book_pooja'))),
       icon('logo', 'hero-art')));
 
     var cats = ui.grid(AS.data.categories.map(function (c) { return ui.tile(c.icon, L(c.name), L(c.note), '#/catalog/' + c.id); }), 'six');
     var body = h('div', { class: 'wrap' },
       h('div', { class: 'section' }, cats),
+      numberedSection('sanskar', 'sanskar_intro', 'shodash-sanskar', h('p', null, h('a', { class: 'btn outline small', href: '#/vidhi' }, t('vidhi_title')))),
+      numberedSection('mahavidya', 'mahavidya_intro', 'dasha-mahavidya'),
+      numberedSection('special', 'special_intro', 'special-anushthan'),
       ui.section(t('h_popular'), '#/catalog/pooja-paath', ui.grid(AS.data.services.filter(function (s) { return inGroup(s, 'pooja-paath'); }).slice(0, 6).map(serviceCard))),
-      ui.section(t('h_jaap'), '#/catalog/jaap-anushthan', ui.grid(AS.data.services.filter(function (s) { return inGroup(s, 'jaap-anushthan'); }).map(serviceCard))),
+      ui.section(t('h_jaap'), '#/catalog/jaap-anushthan', ui.grid(AS.data.services.filter(function (s) { return inGroup(s, 'jaap-anushthan') && s.category !== 'special'; }).map(serviceCard))),
       AS.on('temples') ? ui.section(t('h_temples'), '#/temples', ui.grid(AS.data.temples.slice(0, 4).map(function (x) { return ui.templeCard(x); }))) : null,
       AS.on('online') ? ui.section(t('h_online'), '#/online', h('div', { class: 'banner' }, icon('video', 'big'), h('p', null, t('online_text')))) : null,
       AS.on('priests') ? ui.section(t('h_priests'), '#/priests', ui.grid(AS.data.priests.slice(0, 3).map(function (p) { return ui.proCard(p); }))) : null,
@@ -105,6 +120,7 @@
         h('p', null, ui.chip(t('price_quote'), 'plain'), ' ', ui.chip(t('demo'), 'warn')),
         ui.note(t('service_note')),
         h('a', { href: '#/book/' + s.id, class: 'btn' }, t('book_this'))),
+      ui.vidhiLink ? ui.vidhiLink(s.id) : null,
       ui.section(t('packages_h'), null, ui.packages(AS.cfg.active(), s.id)),
       ui.programme(AS.cfg.active(), s.id) ? ui.section(t('programme_h') + ' · Basic', null, ui.programme(AS.cfg.active(), s.id)) : null,
       AS.cfg.byId(AS.cfg.active().services, s.id).premium.schedule.length && AS.cfg.byId(AS.cfg.active().services, s.id).premium.offered ? ui.section(t('programme_h') + ' · Premium', null, ui.programme(AS.cfg.active(), s.id, 'premium')) : null,
@@ -1397,6 +1413,85 @@
 })();
 
 ;
+/* ===== vidhi-pages.js ===== */
+/* The Pujan Vidhi library, grouped by life stage, and one page for each sanskaar. Every page says it is a draft. */
+(function () {
+  'use strict';
+  var AS = window.AS, h = AS.h, t = AS.t, L = AS.L, ui = AS.ui;
+  var picked = '';
+
+  function service(id) { return AS.data.services.filter(function (s) { return s.id === id; })[0] || null; }
+  /* only sanskaars the admin has left switched on, in life order */
+  function offered() {
+    var out = [];
+    AS.vidhiStages.forEach(function (g) { g.services.forEach(function (id) { if (service(id) && AS.vidhiFor(id)) out.push(id); }); });
+    return out;
+  }
+  function draftNote() { return h('div', { class: 'note bad vidhi-draft', role: 'note' }, h('strong', null, t('vidhi_draft')), h('p', null, t('vidhi_draft_text'))); }
+
+  function library() {
+    var all = offered();
+    var groups = AS.vidhiStages.filter(function (g) { return g.services.some(function (id) { return all.indexOf(id) >= 0; }); });
+    if (picked && !groups.some(function (g) { return g.id === picked; })) picked = '';
+    var filter = h('div', { class: 'segment', role: 'group', 'aria-label': t('vidhi_stage_filter') }, [''].concat(groups.map(function (g) { return g.id; })).map(function (id) {
+      return h('button', { type: 'button', 'aria-pressed': String(picked === id), 'data-focus': 'stage-' + (id || 'all'), onclick: function () { picked = id; AS.render(true); } }, t(id ? 'vs_' + id : 'vidhi_all'));
+    }));
+    return ui.page(t('vidhi_title'), t('vidhi_intro'), draftNote(), filter,
+      all.length ? groups.filter(function (g) { return !picked || g.id === picked; }).map(function (g) {
+        return ui.section(t('vs_' + g.id), null, ui.grid(g.services.filter(function (id) { return all.indexOf(id) >= 0; }).map(function (id) {
+          var vidhi = AS.vidhiFor(id);
+          return h('a', { class: 'card pad vidhi-card', href: '#/vidhi/' + id }, h('strong', null, AS.serviceName(id)), h('span', { class: 'muted' }, L(service(id).about)),
+            h('span', { class: 'chips' }, ui.chip(t('vidhi_steps_count', { n: vidhi.steps.length }), 'plain'), ui.chip(t('vidhi_awaiting'), 'warn')));
+        }), 'wide'));
+      }) : ui.empty(t('switched_off')));
+  }
+
+  function materials(vidhi) {
+    var seen = {}, out = [];
+    vidhi.steps.forEach(function (s) {
+      var parts = L(s.samagri).split(',').map(function (x) { return x.trim(); }).filter(Boolean);
+      parts.forEach(function (p) { if (!Object.prototype.hasOwnProperty.call(seen, '$' + p.toLowerCase())) { seen['$' + p.toLowerCase()] = 1; out.push(p); } });
+    });
+    return out;
+  }
+
+  function page(id) {
+    var vidhi = AS.vidhiFor(id), s = service(id);
+    if (!vidhi || !s) return null;
+    var all = offered(), at = all.indexOf(id);
+    var stage = AS.vidhiStages.filter(function (g) { return g.services.indexOf(id) >= 0; })[0];
+    /* the step wording exists in English and Hindi only; say so to other readers */
+    var lang = AS.prefs.lang, other = lang !== 'en' && lang !== 'hi';
+    function cell(label, content, cls) { return h('td', { 'data-label': label, class: cls || null }, content); }
+    return ui.page(t('vidhi_page_title', { name: AS.serviceName(id) }), L(s.about),
+      h('div', { class: 'chips' }, ui.chip(t('vs_' + stage.id), 'plain'), ui.chip(t('vidhi_awaiting'), 'warn')),
+      draftNote(),
+      vidhi.note ? h('p', { class: 'note vidhi-safety' }, L(vidhi.note)) : null,
+      other ? h('p', { class: 'muted' }, t('vidhi_english_note')) : null,
+      h('div', { class: 'card pad' }, h('table', { class: 'vidhi-table' },
+        h('caption', null, t('vidhi_table_caption', { n: vidhi.steps.length })),
+        h('thead', null, h('tr', null, ['vidhi_step', 'vidhi_activity', 'vidhi_about', 'vidhi_samagri'].map(function (k) { return h('th', { scope: 'col' }, t(k)); }))),
+        h('tbody', null, vidhi.steps.map(function (step, i) {
+          return h('tr', null, cell(t('vidhi_step'), String(i + 1), 'vidhi-no'),
+            cell(t('vidhi_activity'), [h('strong', null, L(step.name)), lang !== 'hi' ? h('div', { class: 'muted', lang: 'hi' }, step.name.hi) : null, step.conditional ? h('div', null, ui.chip(t('vidhi_conditional'), 'plain')) : null]),
+            cell(t('vidhi_about'), L(step.text)), cell(t('vidhi_samagri'), L(step.samagri)));
+        })))),
+      ui.section(t('vidhi_materials'), null, h('p', { class: 'muted' }, t('vidhi_materials_note')), h('ul', { class: 'vidhi-materials card pad' }, materials(vidhi).map(function (m) { return h('li', null, m); }))),
+      h('p', { class: 'muted' }, t('vidhi_not_given')),
+      h('div', { class: 'actions noprint' }, h('a', { class: 'btn', href: '#/book/' + id }, t('vidhi_book')), h('button', { type: 'button', class: 'btn outline', onclick: function () { window.print(); } }, t('print')),
+        h('a', { class: 'btn outline', href: '#/vidhi' }, t('vidhi_all_pages'))),
+      h('div', { class: 'vidhi-nav noprint' }, at > 0 ? h('a', { href: '#/vidhi/' + all[at - 1] }, '← ' + AS.serviceName(all[at - 1])) : h('span'),
+        at < all.length - 1 ? h('a', { href: '#/vidhi/' + all[at + 1] }, AS.serviceName(all[at + 1]) + ' →') : h('span')));
+  }
+
+  AS.pages.vidhi = function (id) { return id ? page(id) : library(); };
+  /* shown on a sanskaar's service page */
+  ui.vidhiLink = function (serviceId) {
+    return AS.vidhiFor(serviceId) ? h('p', null, h('a', { class: 'btn outline', href: '#/vidhi/' + serviceId }, t('vidhi_view')), ' ', ui.chip(t('vidhi_awaiting'), 'warn')) : null;
+  };
+})();
+
+;
 /* ===== finance-pages.js ===== */
 /* The devotee's side of money: estimate, demo submission, quotation, payments, documents and cancellation. */
 (function () {
@@ -1519,6 +1614,7 @@
     blocks.push(h('div', { class: 'card pad' }, h('div', { class: 'chips' }, statusChip(o.status), ui.chip(o.tier === 'premium' ? 'Premium' : 'Basic', 'plain'), ui.chip(t('demo'), 'warn')),
       facts([[t('booking_no'), o.no], o.date ? [t('date'), dateText(o.date)] : null, [t('payment'), t('pm_' + m.state)], o.bookedBy ? [t('bp_booked_by'), o.bookedBy.name + ' · ' + o.bookedBy.clientRef] : null]),
       fin.accepted(o) && ['cancelled', 'refund_pending', 'refunded'].indexOf(o.status) < 0 ? ui.agreementLine(o) : null,
+      ui.reportLink ? ui.reportLink(o) : null,
       h('p', null, t('next_' + o.status))));
 
     if (!quote || (quote.status !== 'sent' && quote.status !== 'accepted')) {
@@ -1637,12 +1733,13 @@
         quote.totals.rows.some(function (r) { return r.tax || r.taxInside; }) ? h('div', { class: 'table-wrap card' }, h('table', null, h('thead', null, h('tr', null, ['price_item', 'taxable_col', 'tax_label'].map(function (k) { return h('th', { scope: 'col' }, t(k)); }))),
           h('tbody', null, quote.totals.rows.map(function (r) { return h('tr', null, h('td', null, t('cat_' + r.category)), h('td', null, money(r.amount - r.discount)), h('td', null, money(r.tax || r.taxInside))); })))) : null);
     }
-    var node = h('div', { class: 'wrap document' }, h('h1', null, 'ANUSHTHAN SETU · ' + title),
+    var node = h('div', { class: 'wrap document' }, h('h1', null, AS.BRAND.name + ' · ' + title), ui.docBrand(),
       h('p', { class: 'note bad' }, t('not_tax_invoice')),
       h('ul', { class: 'meta' }, h('li', null, t('booking_no') + ': ' + o.no), h('li', null, t('service_col') + ': ' + AS.serviceName(o.service)), h('li', null, t('date') + ': ' + dateText(doc.date))),
       body,
       h('div', { class: 'actions noprint' }, h('button', { type: 'button', class: 'btn', onclick: function () { window.print(); } }, t('print')),
-        h('a', { class: 'btn outline', href: '#/order/' + o.no }, t('back'))));
+        h('a', { class: 'btn outline', href: '#/order/' + o.no }, t('back'))),
+      ui.docCredit());
     return { title: title, node: node };
   };
 })();
@@ -2128,7 +2225,7 @@
     }
     var f = doc.facts, rate = f.fx.usdInr;
     var parties = ['provider', 'client'].concat(f.people.map(function (p) { return 'person:' + p.id; }));
-    var node = h('div', { class: 'wrap document agreement' }, h('h1', null, t('ag_title')),
+    var node = h('div', { class: 'wrap document agreement' }, h('h1', null, t('ag_title')), h('p', { class: 'doc-brand' }, AS.BRAND.name), ui.docBrand(),
       h('p', { class: 'note bad' }, t('ag_draft_note')),
       h('p', null, ui.chip(t('ag_state_' + state), state === 'in_force' ? 'ok' : 'warn'), ' ', h('span', { class: 'muted' }, t('ag_code', { code: doc.code }))),
       state === 'again' ? h('p', { class: 'note' }, t('ag_again_note')) : null,
@@ -2149,10 +2246,330 @@
       })),
       h('div', { class: 'noprint' }, ui.signBox(o, 'client'), h('p', { class: 'muted' }, t('ag_others_sign')),
         h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', onclick: function () { window.print(); } }, t('print')), h('a', { class: 'btn outline', href: '#/order/' + o.no }, t('back')))));
+    node.appendChild(ui.docCredit());
     return { title: t('ag_title') + ' ' + o.no, node: node };
   };
   /* before anyone signs, the timing words are filled from the current settings */
   function ops_fill(section) { return AS.legal.shownText(section); }
+})();
+
+;
+/* ===== report.js ===== */
+/* Booking report: one list of blocks made from the booking record, shown on screen, printed or saved
+   as PDF through the print screen, and written as a real Word (.docx) file.
+   The record, amounts, statuses, disclaimer, agreement and terms cannot be edited here. The person may add
+   their own details, which are printed in a separate box and are not part of the agreement. */
+(function () {
+  'use strict';
+  var AS = window.AS, h = AS.h, t = AS.t, L = AS.L, ui = AS.ui, cfg = AS.cfg, fin = AS.finance, orders = fin.orders, ops = AS.ops, legal = AS.legal, agreement = AS.agreement;
+  var report = AS.report = {};
+  report.FIELDS = ['person', 'contact', 'venue', 'notes'];
+  report.PARTS = ['details', 'money', 'terms', 'lines'];
+  var LIMIT = { person: 100, contact: 100, venue: 300, notes: 1500 };
+
+  /* ---------- the person's own additions ---------- */
+  function store() { var x = AS.store.get('reports', {}); return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }
+  report.extras = function (id) {
+    var all = store(), x = Object.prototype.hasOwnProperty.call(all, id) ? all[id] : null;
+    var out = { fields: {}, parts: {}, savedAt: x ? x.savedAt : '' };
+    report.FIELDS.forEach(function (k) { out.fields[k] = x && x.fields && x.fields[k] ? x.fields[k] : ''; });
+    report.PARTS.forEach(function (k) { out.parts[k] = !x || !x.parts || x.parts[k] !== false; });
+    return out;
+  };
+  report.save = function (id, input) {
+    if (!orders.get(id)) return { ok: false, error: 'o_missing' };
+    var fields = {}, parts = {};
+    for (var i = 0; i < report.FIELDS.length; i++) {
+      var k = report.FIELDS[i], v = String((input.fields || {})[k] || '').trim().slice(0, LIMIT[k]);
+      if (AS.reg.looksLikeIdNumber(v)) return { ok: false, error: 'reg_no_id_numbers' };
+      fields[k] = v;
+    }
+    report.PARTS.forEach(function (k) { parts[k] = (input.parts || {})[k] !== false; });
+    var all = store();
+    all[id] = { fields: fields, parts: parts, savedAt: new Date().toISOString() };
+    AS.store.set('reports', all);
+    return { ok: true };
+  };
+  report.clear = function (id) { var all = store(); delete all[id]; AS.store.set('reports', all); };
+
+  /* ---------- the report as a list of blocks ---------- */
+  function when(iso) { try { return new Date(iso).toLocaleString(AS.locale(), { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return iso; } }
+  function date(iso) { return iso ? AS.dateText(iso) : '—'; }
+  function option(list, id) { var l = cfg.published().lists[list], o = l ? cfg.byId(l.options, id) : null; return o ? L(o.label) : id; }
+  function person(id) { var p = cfg.byId(cfg.published().professionals, id); return p ? L(p.name) : id; }
+  function answerText(field, value) {
+    var c = cfg.published(), list = [].concat(value);
+    if (cfg.SPECIAL.indexOf(field.type) >= 0) {
+      var from = field.type === 'service' ? c.services : field.type === 'mantra' ? c.mantras : field.type === 'paath' ? c.paaths : c.temples;
+      return list.map(function (v) { var x = cfg.byId(from, v); return x ? L(x.name) : v; }).join(', ');
+    }
+    if (field.type === 'yesno') return list.map(function (v) { return t(v === 'yes' ? 'yes' : 'no'); }).join(', ');
+    if (field.list) return list.map(function (v) { return option(field.list, v); }).join(', ');
+    if (field.type === 'date') return date(value);
+    return list.join(', ');
+  }
+  function partyName(order, party) {
+    if (party === 'provider') return 'ANUSHTHAN SETU';
+    if (party === 'client') return order.bookedBy ? order.bookedBy.name + ' (' + order.bookedBy.clientRef + ')' : t('ag_client');
+    return person(party.slice(7));
+  }
+  function roleName(party) { return t(party === 'provider' ? 'ag_provider' : party === 'client' ? 'ag_client' : 'ag_priest'); }
+  function paragraphs(text) { return String(text).split(/\n\s*\n/).filter(function (x) { return x.trim(); }); }
+
+  report.blocks = function (order, extras) {
+    var c = cfg.published(), x = extras || report.extras(order.no), out = [];
+    function push(k, more) { var b = more || {}; b.k = k; out.push(b); return b; }
+    function title(text) { push('h2', { text: text }); }
+    function facts(rows) { push('facts', { rows: rows.filter(Boolean) }); }
+    function table(head, rows) { push('table', { head: head, rows: rows }); }
+    function text(value) { push('p', { text: value }); }
+
+    push('title', { text: AS.BRAND.name + ' · ' + t('rep_title') });
+    text(AS.brandText('brand_by') + ' · ' + AS.brandText('brand_tagline'));
+    push('note', { text: t('rep_demo') });
+    facts([[t('booking_no'), order.no], [t('rep_printed'), when(new Date().toISOString())], [t('status_col'), t('o_' + order.status)], [t('service_col'), AS.serviceName(order.service)],
+      order.answers.special_rite ? [t('rep_ritual'), option('special_rites', order.answers.special_rite)] : null,
+      [t('package_word'), order.tier === 'premium' ? 'Premium' : 'Basic'], [t('rep_requested_on'), when(order.createdAt)], [t('date'), date(order.date)],
+      order.bookedBy ? [t('bp_booked_by'), order.bookedBy.name + ' · ' + order.bookedBy.clientRef] : null]);
+
+    var filled = report.FIELDS.filter(function (k) { return x.fields[k]; });
+    if (filled.length) {
+      title(t('rep_added_h'));
+      push('note', { text: t('rep_added_note') });
+      facts(filled.map(function (k) { return [t('rep_f_' + k), x.fields[k]]; }));
+    }
+
+    if (x.parts.details) {
+      title(t('rep_details_h'));
+      var rows = c.fields.filter(function (f) { return ['service', 'package_tier', 'special_rite'].indexOf(f.id) < 0 && Object.prototype.hasOwnProperty.call(order.answers, f.id) && String(order.answers[f.id]) !== ''; })
+        .sort(function (a, b) { return a.step - b.step || a.order - b.order; })
+        .map(function (f) { return [L(f.label), answerText(f, order.answers[f.id])]; });
+      table([t('rep_detail'), t('rep_answer')], rows);
+      text(t('rep_private_left'));
+    }
+
+    if (x.parts.lines && order.services && order.services.length) {
+      title(t('services_status_h'));
+      table([t('service_col'), t('status_col'), t('rep_detail')], order.services.map(function (l) {
+        var who = l.type === 'priest' ? l.people.filter(function (p) { return p.state === 'accepted'; }).map(function (p) { return person(p.id); }).join(', ') : '';
+        return [ui.lineName(l), t('ls2_' + l.status), [who, l.confirmation ? t('confirmed_by_line', { party: l.confirmation.party }) : '', l.status === 'self' ? t('by_yourself') : ''].filter(Boolean).join(' · ')];
+      }));
+      if (order.tracker && order.tracker.required > 0 && (order.status === 'in_progress' || order.status === 'completed')) {
+        var progress = ops.progress(order);
+        facts([[t('tr_required'), String(progress.required)], [t('tr_done'), String(progress.done) + ' (' + t('tr_reported') + ')']]);
+      }
+    }
+
+    if (x.parts.money) {
+      var accepted = fin.accepted(order), quote = accepted || fin.current(order);
+      if (quote && quote.status !== 'superseded') {
+        title(t('quotation_h') + ' ' + quote.no + ' · ' + t(accepted ? 'rep_accepted' : 'rep_not_accepted'));
+        var view = accepted ? fin.effectiveQuote(order, quote) : quote;
+        table([t('price_item'), t('amount_col')], quote.lines.filter(function (l) { return !l.excluded; }).map(function (l) { return [L(l.label), l.amount === null ? t('price_quote') : AS.money(l.amount)]; }));
+        facts([[t('total_label'), AS.moneyBoth(view.totals.total, quote.policies.fx)], quote.totals.taxUnknown ? [t('tax_label'), t('tax_unknown')] : null]);
+      } else {
+        title(t('estimate_h'));
+        text(t('rep_estimate_note'));
+        table([t('price_item'), t('amount_col')], order.lines.map(function (l) { return [L(l.label), l.amount === null ? t('price_quote') : AS.money(l.amount)]; }));
+      }
+      var money = fin.money(order);
+      if (order.payments.length) {
+        title(t('payments_h'));
+        table([t('date'), t('how_paid'), t('amount_col'), t('status_col')], order.payments.map(function (p) { return [date(p.date), t('method_' + p.method), AS.money(p.amount), t('ps_' + p.state)]; }));
+        facts([[t('paid_approved'), AS.money(money.paid)], money.total ? [t('balance'), AS.money(money.balance)] : null, money.refunded ? [t('refund_word'), AS.money(money.refunded)] : null]);
+      }
+      if (order.cancelled) {
+        title(t('cancellation_h'));
+        facts([[t('reason_word'), order.cancelled.reason], order.refund ? [t('refund_due'), AS.money(order.refund.amount) + ' · ' + t('rf_' + order.refund.state)] : null]);
+      }
+    }
+
+    /* the disclaimer is always included */
+    var disclaimer = c.legal.sections.filter(function (s) { return s.id === 'disclaimer'; })[0];
+    title(L(disclaimer.title));
+    legal.paragraphs(disclaimer).forEach(text);
+
+    /* and so is the agreement between the service provider, the client and the priest or Acharya */
+    var doc = agreement.document(order), state = agreement.state(order);
+    title(t('ag_title') + ' · ' + t(state === 'in_force' ? 'ag_state_in_force' : 'ag_state_' + state));
+    var closed = ops.CLOSED.indexOf(order.status) >= 0 && order.status !== 'completed';
+    if (closed) push('note', { text: t('rep_ag_closed') });
+    if (!doc) push('note', { text: t('rep_ag_not_ready') });
+    else push('note', { text: t('ag_draft_note') + ' ' + t('ag_code', { code: doc.code }) });
+    var people = doc ? doc.facts.people.map(function (p) { return 'person:' + p.id; }) : [];
+    var parties = ['provider', 'client'].concat(people.length ? people : ['person:']);
+    facts(parties.map(function (p) { return [roleName(p), p === 'person:' ? t('rep_priest_open') : partyName(order, p)]; }));
+    (doc ? doc.sections : c.legal.agreement).forEach(function (s) {
+      push('h3', { text: L(s.title) });
+      paragraphs(doc && Object.keys(doc.signatures).length ? L(s.body) : legal.shownText(s)).forEach(text);
+    });
+    push('h3', { text: t('ag_signatures') });
+    var signed = doc && !closed ? doc.signatures : {};
+    table([t('rep_party'), t('name'), t('rep_signed_in_app'), t('rep_paper_sign')], parties.map(function (p) {
+      var s = signed[p];
+      return [roleName(p), s ? s.name : p === 'person:' ? '' : partyName(order, p), s ? when(s.at) : t('ag_pending'), '______________________'];
+    }));
+    text(t('rep_paper_note'));
+
+    if (x.parts.terms) {
+      ['refunds', 'refund_payment', 'disputes', 'jurisdiction'].forEach(function (id) {
+        var s = c.legal.sections.filter(function (y) { return y.id === id; })[0];
+        title(L(s.title));
+        legal.paragraphs(s).forEach(text);
+        if (id === 'refunds') {
+          var policies = (fin.accepted(order) || {}).policies || c.policies;
+          table([t('price_item'), t('slab_rule')], Object.keys(policies.cancellation).map(function (key) {
+            var rule = policies.cancellation[key];
+            return [t('cat_' + key), rule.nonRefundable ? t('non_refundable') : rule.slabs.slice().sort(function (a, b) { return b.minDays - a.minDays; }).map(function (y) { return t('slab_line', { days: y.minDays, percent: y.refund }); }).join('; ')];
+          }));
+        }
+      });
+    }
+    push('note', { text: t('rep_end') });
+    text(AS.brandText('brand_rights') + ' ' + AS.brandText('brand_developed'));
+    return out;
+  };
+
+  /* ---------- on screen ---------- */
+  report.node = function (blocks) {
+    return h('article', { class: 'report' }, blocks.map(function (b) {
+      if (b.k === 'title') return h('h1', null, b.text);
+      if (b.k === 'h2') return h('h2', null, b.text);
+      if (b.k === 'h3') return h('h3', null, b.text);
+      if (b.k === 'p') return h('p', null, b.text);
+      if (b.k === 'note') return h('p', { class: 'note bad' }, b.text);
+      if (b.k === 'facts') return h('table', { class: 'report-facts' }, h('tbody', null, b.rows.map(function (r) { return h('tr', null, h('th', { scope: 'row' }, r[0]), h('td', null, r[1])); })));
+      return h('div', { class: 'table-wrap' }, h('table', { class: 'report-table' }, h('thead', null, h('tr', null, b.head.map(function (x) { return h('th', { scope: 'col' }, x); }))),
+        h('tbody', null, b.rows.map(function (r) { return h('tr', null, r.map(function (cell) { return h('td', null, cell); })); }))));
+    }));
+  };
+
+  /* ---------- Word file: a small zip holding Word's XML ---------- */
+  function xml(value) {
+    return String(value === undefined || value === null ? '' : value).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F￾￿]/g, '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function run(text, bold) {
+    var parts = String(text === undefined || text === null ? '' : text).split('\n');
+    return '<w:r>' + (bold ? '<w:rPr><w:b/><w:bCs/></w:rPr>' : '') + parts.map(function (p, i) { return (i ? '<w:br/>' : '') + '<w:t xml:space="preserve">' + xml(p) + '</w:t>'; }).join('') + '</w:r>';
+  }
+  function para(text, style, bold) { return '<w:p>' + (style ? '<w:pPr><w:pStyle w:val="' + style + '"/></w:pPr>' : '') + run(text, bold) + '</w:p>'; }
+  function wordTable(head, rows, widths) {
+    var edge = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(function (s) { return '<w:' + s + ' w:val="single" w:sz="4" w:space="0" w:color="B9975B"/>'; }).join('');
+    function cell(value, i, bold) { return '<w:tc><w:tcPr><w:tcW w:w="' + widths[i] + '" w:type="dxa"/></w:tcPr>' + para(value, 'Cell', bold) + '</w:tc>'; }
+    return '<w:tbl><w:tblPr><w:tblW w:w="9600" w:type="dxa"/><w:tblBorders>' + edge + '</w:tblBorders><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid>' + widths.map(function (w) { return '<w:gridCol w:w="' + w + '"/>'; }).join('') + '</w:tblGrid>' +
+      (head ? '<w:tr><w:trPr><w:tblHeader/></w:trPr>' + head.map(function (v, i) { return cell(v, i, true); }).join('') + '</w:tr>' : '') +
+      rows.map(function (r) { return '<w:tr>' + r.map(function (v, i) { return cell(v, i, !head && i === 0); }).join('') + '</w:tr>'; }).join('') + '</w:tbl>' + '<w:p/>';
+  }
+  function equal(n) { var w = Math.floor(9600 / n), out = []; for (var i = 0; i < n; i++) out.push(w); return out; }
+  report.documentXml = function (blocks) {
+    var body = blocks.map(function (b) {
+      if (b.k === 'title') return para(b.text, 'Title');
+      if (b.k === 'h2') return para(b.text, 'Heading1');
+      if (b.k === 'h3') return para(b.text, 'Heading2');
+      if (b.k === 'p') return para(b.text);
+      if (b.k === 'note') return para(b.text, 'Note');
+      if (b.k === 'facts') return b.rows.length ? wordTable(null, b.rows, [3200, 6400]) : '';
+      return b.rows.length ? wordTable(b.head, b.rows, b.head.length === 2 ? [5200, 4400] : equal(b.head.length)) : '';
+    }).join('');
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>' + body +
+      '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>';
+  };
+  function style(id, name, size, more) {
+    return '<w:style w:type="paragraph" w:styleId="' + id + '"><w:name w:val="' + name + '"/>' + (id === 'Normal' ? '' : '<w:basedOn w:val="Normal"/>') + '<w:qFormat/>' + (more && more.p ? '<w:pPr>' + more.p + '</w:pPr>' : '') +
+      '<w:rPr>' + (more && more.r ? more.r : '') + '<w:sz w:val="' + size + '"/><w:szCs w:val="' + size + '"/></w:rPr></w:style>';
+  }
+  var STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Nirmala UI" w:eastAsia="Calibri"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="100"/></w:pPr></w:pPrDefault></w:docDefaults>' +
+    style('Normal', 'Normal', 20) + style('Title', 'Title', 34, { r: '<w:b/><w:bCs/><w:color w:val="6E1A26"/>' }) +
+    style('Heading1', 'heading 1', 26, { p: '<w:keepNext/><w:spacing w:before="220" w:after="100"/><w:outlineLvl w:val="0"/>', r: '<w:b/><w:bCs/><w:color w:val="6E1A26"/>' }) +
+    style('Heading2', 'heading 2', 22, { p: '<w:keepNext/><w:spacing w:before="120" w:after="60"/><w:outlineLvl w:val="1"/>', r: '<w:b/><w:bCs/>' }) +
+    style('Note', 'Note', 18, { p: '<w:pBdr><w:left w:val="single" w:sz="18" w:space="8" w:color="B98A2E"/></w:pBdr><w:ind w:left="170"/>', r: '<w:i/><w:iCs/>' }) +
+    style('Cell', 'Table text', 18, { p: '<w:spacing w:after="0"/>' }) + '</w:styles>';
+
+  var CRC = (function () { var out = [], n, k, c; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; out.push(c >>> 0); } return out; })();
+  function crc32(bytes) { var c = 0xFFFFFFFF; for (var i = 0; i < bytes.length; i++) c = CRC[(c ^ bytes[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  /* stored (uncompressed) zip with UTF-8 names */
+  report.zip = function (files) {
+    var encoder = new TextEncoder(), parts = [], central = [], offset = 0;
+    function head(values) { var out = []; values.forEach(function (v) { for (var i = 0; i < v[1]; i++) out.push((v[0] >>> (8 * i)) & 255); }); return new Uint8Array(out); }
+    files.forEach(function (f) {
+      var name = encoder.encode(f[0]), data = encoder.encode(f[1]), crc = crc32(data);
+      var local = head([[0x04034b50, 4], [20, 2], [0x0800, 2], [0, 2], [0, 2], [0x5821, 2], [crc, 4], [data.length, 4], [data.length, 4], [name.length, 2], [0, 2]]);
+      parts.push(local, name, data);
+      central.push(head([[0x02014b50, 4], [20, 2], [20, 2], [0x0800, 2], [0, 2], [0, 2], [0x5821, 2], [crc, 4], [data.length, 4], [data.length, 4], [name.length, 2], [0, 2], [0, 2], [0, 2], [0, 2], [0, 4], [offset, 4]]), name);
+      offset += local.length + name.length + data.length;
+    });
+    var size = central.reduce(function (a, b) { return a + b.length; }, 0);
+    var all = parts.concat(central, [head([[0x06054b50, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [size, 4], [offset, 4], [0, 2]])]);
+    var out = new Uint8Array(all.reduce(function (a, b) { return a + b.length; }, 0)), at = 0;
+    all.forEach(function (p) { out.set(p, at); at += p.length; });
+    return out;
+  };
+  report.docx = function (blocks) {
+    return report.zip([
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+      ['word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ['word/styles.xml', STYLES],
+      ['word/document.xml', report.documentXml(blocks)]
+    ]);
+  };
+  report.fileName = function (order, ext) { return 'ANUSHTHAN-SETU-' + order.no + '-report.' + ext; };
+  report.downloadWord = function (order) {
+    var type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    var url = URL.createObjectURL(new Blob([report.docx(report.blocks(order))], { type: type }));
+    var a = h('a', { href: url, download: report.fileName(order, 'docx') });
+    document.body.appendChild(a); a.click(); a.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  };
+
+  /* ---------- the page ---------- */
+  var drafts = {};
+  ui.reportLink = function (order) { return h('p', null, h('a', { class: 'btn outline', href: '#/report/' + order.no, 'data-focus': 'report-' + order.no }, t('rep_open'))); };
+  AS.pages.report = function (id) {
+    var order = orders.get(id);
+    if (!order) return null;
+    var saved = report.extras(id);
+    var d = drafts[id] || (drafts[id] = { fields: JSON.parse(JSON.stringify(saved.fields)), parts: JSON.parse(JSON.stringify(saved.parts)) });
+    var message = h('p', { role: 'status' });
+    var preview = h('div', { class: 'card pad report-sheet' });
+    function draw() { preview.textContent = ''; preview.appendChild(report.node(report.blocks(order))); }
+    function changed() { return JSON.stringify([d.fields, d.parts]) !== JSON.stringify([report.extras(id).fields, report.extras(id).parts]); }
+    function input(k) {
+      var area = k === 'venue' || k === 'notes';
+      var el = h(area ? 'textarea' : 'input', { id: 'rep-' + k, 'data-focus': 'rep-' + k, type: area ? null : 'text', rows: area ? '3' : null, maxlength: String(LIMIT[k]), autocomplete: 'off' });
+      el.value = d.fields[k];
+      el.addEventListener('input', function () { d.fields[k] = el.value; });
+      return h('div', { class: 'q' }, h('label', { for: 'rep-' + k }, t('rep_f_' + k)), el);
+    }
+    function part(k) {
+      var el = h('input', { type: 'checkbox', id: 'rep-part-' + k, 'data-focus': 'rep-part-' + k, checked: d.parts[k] });
+      el.addEventListener('change', function () { d.parts[k] = el.checked; });
+      return h('label', { class: 'tick' }, el, h('span', null, t('rep_part_' + k)));
+    }
+    function keep() {
+      var r = report.save(id, d);
+      message.textContent = t(r.ok ? 'rep_saved' : r.error);
+      message.className = r.ok ? 'note' : 'error';
+      if (r.ok) { d.fields = report.extras(id).fields; draw(); }
+      return r.ok;
+    }
+    /* what is printed or downloaded is what was saved */
+    function ready() { return !changed() || keep(); }
+    draw();
+    var editor = h('details', { class: 'card faq noprint report-edit', open: !saved.savedAt }, h('summary', null, t('rep_edit_h')),
+      h('p', { class: 'note bad' }, t('rep_edit_demo')), report.FIELDS.map(input),
+      h('fieldset', { class: 'q' }, h('legend', null, t('rep_include')), h('div', { class: 'ticks' }, report.PARTS.map(part))),
+      h('p', { class: 'muted' }, t('rep_locked')),
+      h('div', { class: 'actions' }, h('button', { type: 'button', class: 'btn', 'data-focus': 'rep-save', onclick: keep }, t('rep_save')),
+        h('button', { type: 'button', class: 'btn outline', 'data-focus': 'rep-clear', onclick: function () { if (window.confirm(t('rep_confirm_clear'))) { report.clear(id); delete drafts[id]; AS.render(true); } } }, t('rep_clear'))));
+    return { title: t('rep_title') + ' ' + order.no, node: h('div', { class: 'wrap report-page' },
+      h('div', { class: 'actions noprint' },
+        h('button', { type: 'button', class: 'btn', 'data-focus': 'rep-pdf', onclick: function () { if (ready()) window.print(); } }, t('rep_pdf')),
+        h('button', { type: 'button', class: 'btn', 'data-focus': 'rep-word', onclick: function () { if (ready()) { report.downloadWord(order); message.textContent = t('rep_word_done'); message.className = 'note'; } } }, t('rep_word')),
+        h('a', { class: 'btn outline', href: '#/order/' + id }, t('back'))),
+      h('p', { class: 'muted noprint' }, t('rep_pdf_hint')), message, editor, preview) };
+  };
 })();
 
 ;
@@ -2489,7 +2906,7 @@
   }
   AS.pages.more = function () {
     var links = [['#/catalog/katha', 'nav_katha'], ['#/festivals', 'nav_festivals'], ['#/live-darshan', 'nav_darshan'], ['#/live-pooja', 'live_pooja_h'], ['#/temples', 'nav_temple'], ['#/online', 'nav_online'], ['#/priests', 'nav_priest'], ['#/travel-stay', 'nav_travel'],
-      ['#/catalog/pooja-paath', 'nav_pooja'], ['#/catalog/jaap-anushthan', 'nav_jaap'], ['#/support', 'nav_support'], ['#/booking-partners', 'bp_title'], ['#/register', 'reg_nav'], ['#/my/history', 'history_h'], ['#/terms', 'terms_title'], ['#/notices', 'notices_h']];
+      ['#/catalog/pooja-paath', 'nav_pooja'], ['#/catalog/jaap-anushthan', 'nav_jaap'], ['#/support', 'nav_support'], ['#/booking-partners', 'bp_title'], ['#/register', 'reg_nav'], ['#/vidhi', 'vidhi_title'], ['#/my/history', 'history_h'], ['#/terms', 'terms_title'], ['#/notices', 'notices_h']];
     return ui.page(t('more_title'), null,
       h('ul', { class: 'linklist card' }, links.map(function (l) { return h('li', null, h('a', { href: l[0] }, t(l[1]))); })),
       ui.section(t('more_settings'), null, h('div', { class: 'card pad' },
@@ -2672,7 +3089,7 @@
   }
   V['master-lists'] = function () {
     var d = draft(), picker = listPicker(d), id = picked.list, list = d.lists[id];
-    var parents = list.parentList ? d.lists[list.parentList].options : null;
+    var parents = list.parentList ? d.lists[list.parentList].options : list.parentServices ? d.services.filter(function (s) { return s.category === 'special'; }).map(function (s) { return { id: s.id, label: s.name }; }) : null;
     var form = null;
     if (edit && edit.screen === 'option') {
       var o = edit.model;
@@ -2991,7 +3408,7 @@
         })),
         filePick(t('import_csv'), '.csv,text/csv', function (text) {
           var c = draft(), l = c.lists[id];
-          var res = cfg.mergeCsv(l, text, l.parentList ? c.lists[l.parentList].options.map(function (o) { return o.id; }) : []);
+          var res = cfg.mergeCsv(l, text, l.parentList ? c.lists[l.parentList].options.map(function (o) { return o.id; }) : l.parentServices ? c.services.map(function (s) { return s.id; }) : []);
           if (!res.ok) say(t('import_failed'), true, res.problems.map(problemText));
           else { cfg.edit('CSV imported', id, function (x) { x.lists[id].options = res.options; }); say(t('import_done', { added: res.added, updated: res.updated })); }
           redraw();
@@ -4411,7 +4828,7 @@
     var body = [];
     if (order) {
       var m = fin.money(order), ready = order.services && order.services.length ? ops.readiness(order) : null;
-      body.push(h('div', { class: 'chips' }, ui.orderStatus(order.status), h('a', { href: '#/order/' + order.no }, t('customer_view')), h('a', { href: '#/admin/finance' }, t('money_desk'))),
+      body.push(h('div', { class: 'chips' }, ui.orderStatus(order.status), h('a', { href: '#/order/' + order.no }, t('customer_view')), h('a', { href: '#/report/' + order.no }, t('rep_title')), h('a', { href: '#/admin/finance' }, t('money_desk'))),
         h('p', null, AS.serviceName(order.service) + (order.date ? ' · ' + AS.dateText(order.date) : '') + (m.total ? ' · ' + t('paid_approved') + ' ' + AS.money(m.paid) + ' / ' + AS.money(m.total) : '')),
         k.input(t('your_name'), desk, 'by', { max: '80' }));
       if (order.bookedBy) body.push(h('p', null, t('bp_booked_by') + ': ' + order.bookedBy.name + ' (' + order.bookedBy.partner + ') · ' + order.bookedBy.clientRef));

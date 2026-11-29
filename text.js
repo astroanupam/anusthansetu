@@ -392,6 +392,7 @@
     chk_tm_name: ['Give the name to show', 'दिखाने का नाम दें'], chk_tm_private: ['A testimonial must not contain phone numbers or email addresses', 'अनुभव में फ़ोन नंबर या ईमेल न हो'], chk_tm_stars: ['Stars must be 1 to 5, or none', 'सितारे 1 से 5 हों या कोई नहीं'], chk_tm_consent: ['To show it, record the permission, the date received (not in the future) and who entered it', 'दिखाने हेतु अनुमति, प्राप्ति तारीख़ (भविष्य की नहीं) और प्रविष्टिकर्ता दर्ज करें'],
     /* languages */
     lang_progress_h: ['Translation progress for the added languages', 'जोड़ी गई भाषाओं के अनुवाद की प्रगति'], lang_ui_left: ['Screen texts still in English', 'स्क्रीन पाठ जो अभी अंग्रेज़ी में हैं'], lang_content_left: ['Content texts still in English', 'सामग्री पाठ जो अभी अंग्रेज़ी में हैं'], lang_progress_note: ['Where a translation is missing, the English text is shown. A filled translation still needs checking by a fluent reader.', 'अनुवाद न होने पर अंग्रेज़ी पाठ दिखता है। भरे हुए अनुवाद को भी कुशल पाठक से जँचवाना चाहिए।'], page_body: ['Page text', 'पृष्ठ पाठ'],
+    sanskar_intro: ['Choose a Sanskaar to see it and book it as a Pooja or Vidhan. Traditions differ, so please confirm with your Acharya.', 'कोई संस्कार चुनें, उसे देखें और पूजा या विधान के रूप में बुक करें। परंपराएँ अलग हैं, इसलिए अपने आचार्य से पुष्टि करें।'],
     /* WhatsApp chat button */
     wa_button: ['Chat on WhatsApp', 'व्हाट्सऐप पर चैट करें'], wa_short: ['WhatsApp', 'व्हाट्सऐप'], wa_note: ['Opens WhatsApp with a short message. Nothing is sent until you press Send. Do not send Sankalp, ID or bank details.', 'छोटे संदेश के साथ व्हाट्सऐप खुलेगा। आपके "भेजें" दबाने तक कुछ नहीं जाता। संकल्प, पहचान या बैंक विवरण न भेजें।'],
     wa_admin_note: ['The number is public: everyone who opens the site can see it. Use a business number. Include the country code, for example 91 followed by the 10-digit mobile number. Draft and publish.', 'यह नंबर सार्वजनिक है: साइट खोलने वाला हर व्यक्ति इसे देख सकता है। व्यावसायिक नंबर रखें। देश कोड सहित लिखें, जैसे 91 और फिर 10 अंकों का मोबाइल नंबर। प्रारूप और प्रकाशन।'],
@@ -2799,6 +2800,14 @@
     'Yes': 'Да',
     'No': 'Нет'
   });
+  /* Shodash Sanskaar (added in 0.11) */
+  window.AS.addLanguage('ru', { sanskar_intro: 'Выберите санскару, чтобы посмотреть её и заказать как пуджу или видхан. Традиции различаются, поэтому уточните у своего ачарьи.' }, {
+    'Shodash Sanskaar': 'Шодаша санскар',
+    'Sanskaras of life': 'Санскары жизни',
+    'Vidhan (prescribed rite)': 'Видхан (предписанный обряд)',
+    'Are both bride and groom of legal marriage age and consenting?': 'Достигли ли невеста и жених законного брачного возраста и согласны ли оба?',
+    'In India the bride must be at least 18 and the groom at least 21. A Vivah is not booked otherwise.': 'В Индии невесте должно быть не менее 18 лет, а жениху — не менее 21 года. Иначе Виваха не бронируется.'
+  });
 })();
 
 ;
@@ -5143,6 +5152,14 @@
     'See changes and return to an earlier version.': 'Vea los cambios y vuelva a una versión anterior.',
     'Yes': 'Sí',
     'No': 'No'
+  });
+  /* Shodash Sanskaar (added in 0.11) */
+  window.AS.addLanguage('es', { sanskar_intro: 'Elija un Sanskaar para verlo y reservarlo como Puja o Vidhan. Las tradiciones difieren, así que confírmelo con su Acharya.' }, {
+    'Shodash Sanskaar': 'Shodash Sanskaar',
+    'Sanskaras of life': 'Sanskaras de la vida',
+    'Vidhan (prescribed rite)': 'Vidhan (rito prescrito)',
+    'Are both bride and groom of legal marriage age and consenting?': '¿Tienen la novia y el novio la edad legal para casarse y dan ambos su consentimiento?',
+    'In India the bride must be at least 18 and the groom at least 21. A Vivah is not booked otherwise.': 'En la India, la novia debe tener al menos 18 años y el novio al menos 21. De lo contrario, no se reserva un Vivah.'
   });
 })();
 
@@ -7489,6 +7506,242 @@
     'Yes': 'Oui',
     'No': 'Non'
   });
+  /* Shodash Sanskaar (added in 0.11) */
+  window.AS.addLanguage('fr', { sanskar_intro: 'Choisissez un Sanskaar pour le consulter et le réserver comme Puja ou Vidhan. Les traditions diffèrent : confirmez auprès de votre Acharya.' }, {
+    'Shodash Sanskaar': 'Shodash Sanskaar',
+    'Sanskaras of life': 'Les sanskaras de la vie',
+    'Vidhan (prescribed rite)': 'Vidhan (rite prescrit)',
+    'Are both bride and groom of legal marriage age and consenting?': 'La mariée et le marié ont-ils l’âge légal du mariage et sont-ils tous deux consentants ?',
+    'In India the bride must be at least 18 and the groom at least 21. A Vivah is not booked otherwise.': 'En Inde, la mariée doit avoir au moins 18 ans et le marié au moins 21 ans. Sinon, aucun Vivah n’est réservé.'
+  });
+})();
+
+;
+/* ===== i18n-vidhi.js ===== */
+/* Screen text for the Pujan Vidhi pages. English and Hindi, then Russian, Spanish and French
+   (the last three are machine-drafted and not yet checked by a fluent reader). */
+(function () {
+  'use strict';
+  var AS = window.AS;
+  var add = {
+    vidhi_title: ['Pujan Vidhi', 'पूजन विधि'],
+    vidhi_intro: ['Activity-by-activity outlines for the Sanskaars, grouped by stage of life.', 'संस्कारों की क्रियावार रूपरेखा, जीवन के चरण के अनुसार।'],
+    vidhi_draft: ['Draft: awaiting Acharya approval', 'प्रारूप: आचार्य की स्वीकृति बाकी'],
+    vidhi_draft_text: ['This is a starting outline for review. It has not been checked against scripture or approved by an Acharya. Do not follow it as an instruction. Traditions differ.', 'यह जाँच के लिए आरंभिक रूपरेखा है। इसे शास्त्र से मिलाया नहीं गया और किसी आचार्य ने स्वीकृत नहीं किया। इसे निर्देश मानकर न करें। परंपराएँ अलग हैं।'],
+    vidhi_awaiting: ['Awaiting Acharya approval', 'आचार्य की स्वीकृति बाकी'],
+    vidhi_stage_filter: ['Choose a stage of life', 'जीवन का चरण चुनें'],
+    vidhi_all: ['All stages', 'सभी चरण'],
+    vs_prebirth: ['Before birth', 'जन्म से पहले'],
+    vs_childhood: ['Birth and childhood', 'जन्म और बाल्यकाल'],
+    vs_education: ['Education and initiation', 'शिक्षा और दीक्षा'],
+    vs_adult: ['Adult life', 'वयस्क जीवन'],
+    vs_final: ['Final rites', 'अंतिम संस्कार'],
+    vidhi_steps_count: ['{n} activities', '{n} क्रियाएँ'],
+    vidhi_page_title: ['Pujan Vidhi: {name}', 'पूजन विधि: {name}'],
+    vidhi_table_caption: ['{n} activities in order (draft)', 'क्रम से {n} क्रियाएँ (प्रारूप)'],
+    vidhi_step: ['No.', 'क्रम'],
+    vidhi_activity: ['Activity', 'क्रिया'],
+    vidhi_about: ['What is done', 'क्या किया जाता है'],
+    vidhi_samagri: ['Samagri', 'सामग्री'],
+    vidhi_conditional: ['Depends on tradition or optional', 'परंपरा पर निर्भर या वैकल्पिक'],
+    vidhi_materials: ['Materials named in this outline', 'इस रूपरेखा में नामित सामग्री'],
+    vidhi_materials_note: ['Names only, without quantities. This is not an approved Samagri list.', 'केवल नाम, मात्रा नहीं। यह स्वीकृत सामग्री सूची नहीं है।'],
+    vidhi_not_given: ['No mantra text, duration or quantity is given. Your Acharya decides the final procedure.', 'कोई मंत्र पाठ, अवधि या मात्रा नहीं दी गई। अंतिम विधि आपके आचार्य तय करते हैं।'],
+    vidhi_book: ['Book this Sanskaar', 'यह संस्कार बुक करें'],
+    vidhi_all_pages: ['All Sanskaar Vidhi pages', 'सभी संस्कार विधि पृष्ठ'],
+    vidhi_view: ['View Pujan Vidhi', 'पूजन विधि देखें'],
+    vidhi_english_note: ['The activity wording is available in English and Hindi only.', 'क्रियाओं का विवरण केवल अंग्रेज़ी और हिंदी में उपलब्ध है।']
+  };
+  Object.keys(add).forEach(function (k) { AS.S[k] = add[k]; });
+
+  var keys = Object.keys(add);
+  function by(list) { var out = {}; keys.forEach(function (k, i) { out[k] = list[i]; }); return out; }
+  /* each list is in the same order as the keys above */
+  AS.addLanguage('ru', by([
+    'Пуджан видхи (порядок обрядов)', 'Описания санскар по действиям, сгруппированные по этапам жизни.', 'Черновик: ожидает одобрения ачарьи',
+    'Это исходная схема для проверки. Она не сверена с писаниями и не одобрена ачарьей. Не следуйте ей как указанию. Традиции различаются.', 'Ожидает одобрения ачарьи', 'Выберите этап жизни', 'Все этапы',
+    'До рождения', 'Рождение и детство', 'Образование и посвящение', 'Взрослая жизнь', 'Последние обряды', 'Действий: {n}', 'Пуджан видхи: {name}', 'Действий по порядку: {n} (черновик)', '№', 'Действие', 'Что выполняется', 'Самагри',
+    'Зависит от традиции или необязательно', 'Материалы, названные в этой схеме', 'Только названия, без количества. Это не утверждённый список самагри.', 'Тексты мантр, длительность и количество не указаны. Окончательный порядок определяет ваш ачарья.',
+    'Заказать эту санскару', 'Все страницы видхи санскар', 'Посмотреть пуджан видхи', 'Описание действий доступно только на английском и хинди.'
+  ]), {});
+  AS.addLanguage('es', by([
+    'Pujan Vidhi (orden del rito)', 'Esquemas actividad por actividad de los Sanskaars, agrupados por etapa de la vida.', 'Borrador: pendiente de aprobación del Acharya',
+    'Este es un esquema inicial para revisión. No se ha contrastado con las escrituras ni lo ha aprobado un Acharya. No lo siga como una instrucción. Las tradiciones difieren.', 'Pendiente de aprobación del Acharya', 'Elija una etapa de la vida', 'Todas las etapas',
+    'Antes del nacimiento', 'Nacimiento e infancia', 'Educación e iniciación', 'Vida adulta', 'Ritos finales', '{n} actividades', 'Pujan Vidhi: {name}', '{n} actividades en orden (borrador)', 'N.º', 'Actividad', 'Qué se hace', 'Samagri',
+    'Depende de la tradición u opcional', 'Materiales nombrados en este esquema', 'Solo nombres, sin cantidades. No es una lista de Samagri aprobada.', 'No se indican textos de mantras, duración ni cantidades. Su Acharya decide el procedimiento final.',
+    'Reservar este Sanskaar', 'Todas las páginas de Vidhi', 'Ver el Pujan Vidhi', 'La descripción de las actividades solo está disponible en inglés e hindi.'
+  ]), {});
+  AS.addLanguage('fr', by([
+    'Pujan Vidhi (déroulement du rite)', 'Les Sanskaars activité par activité, regroupés par étape de la vie.', 'Brouillon : en attente de l’approbation de l’Acharya',
+    'Ceci est un canevas de départ à vérifier. Il n’a pas été comparé aux écritures ni approuvé par un Acharya. Ne le suivez pas comme une instruction. Les traditions diffèrent.', 'En attente de l’approbation de l’Acharya', 'Choisissez une étape de la vie', 'Toutes les étapes',
+    'Avant la naissance', 'Naissance et enfance', 'Éducation et initiation', 'Vie adulte', 'Derniers rites', '{n} activités', 'Pujan Vidhi : {name}', '{n} activités dans l’ordre (brouillon)', 'N°', 'Activité', 'Ce qui est fait', 'Samagri',
+    'Selon la tradition ou facultatif', 'Matériel cité dans ce canevas', 'Des noms seulement, sans quantités. Ce n’est pas une liste de Samagri approuvée.', 'Aucun texte de mantra, durée ni quantité n’est indiqué. Votre Acharya décide de la procédure finale.',
+    'Réserver ce Sanskaar', 'Toutes les pages Vidhi', 'Voir le Pujan Vidhi', 'La description des activités n’existe qu’en anglais et en hindi.'
+  ]), {});
+})();
+
+;
+/* ===== i18n-mahavidya.js ===== */
+/* Wording added with Dasha Mahavidya. English and Hindi, then Russian, Spanish and French
+   (the last three are machine-drafted and not yet checked by a fluent reader). */
+(function () {
+  'use strict';
+  var AS = window.AS;
+  AS.S.mahavidya_intro = ['Choose a Mahavidya to book public devotional worship as a Pooja or Anushthan. It is not Diksha, and no result is promised.', 'सार्वजनिक भक्ति-उपासना को पूजा या अनुष्ठान के रूप में बुक करने के लिए महाविद्या चुनें। यह दीक्षा नहीं है और किसी फल का वादा नहीं है।'];
+
+  var NAME = 'Dasha Mahavidya';
+  var NOTE = 'Worship of the ten forms of the Devi';
+  var ASK = 'Do you understand that this is devotional worship, not Tantric Diksha or initiation-based Sadhana?';
+  var HELP = 'Initiation and restricted practices are not booked or taught through this app.';
+  function add(lang, intro, name, note, ask, help) {
+    var content = {};
+    content[NAME] = name; content[NOTE] = note; content[ASK] = ask; content[HELP] = help;
+    AS.addLanguage(lang, { mahavidya_intro: intro }, content);
+  }
+  add('ru', 'Выберите Махавидью, чтобы заказать открытое молитвенное поклонение в виде пуджи или ануштхана. Это не дикша, и никакой результат не обещается.',
+    'Даша Махавидья', 'Поклонение десяти формам Деви',
+    'Понимаете ли вы, что это молитвенное поклонение, а не тантрическая дикша и не садхана, требующая посвящения?',
+    'Посвящение и закрытые практики через это приложение не заказываются и не преподаются.');
+  add('es', 'Elija una Mahavidya para reservar un culto devocional público como Puja o Anushthan. No es Diksha y no se promete ningún resultado.',
+    'Dasha Mahavidya', 'Culto a las diez formas de la Devi',
+    '¿Entiende que esto es un culto devocional, no una Diksha tántrica ni una Sadhana basada en la iniciación?',
+    'La iniciación y las prácticas restringidas no se reservan ni se enseñan en esta aplicación.');
+  add('fr', 'Choisissez une Mahavidya pour réserver un culte dévotionnel public sous forme de Puja ou d’Anushthan. Ce n’est pas une Diksha et aucun résultat n’est promis.',
+    'Dasha Mahavidya', 'Culte des dix formes de la Devi',
+    'Comprenez-vous qu’il s’agit d’un culte dévotionnel, et non d’une Diksha tantrique ni d’une Sadhana fondée sur l’initiation ?',
+    'L’initiation et les pratiques réservées ne sont ni réservées ni enseignées par cette application.');
+})();
+
+;
+/* ===== i18n-special.js ===== */
+/* Wording added with Special Anushthan. English and Hindi, then Russian, Spanish and French
+   (the last three are machine-drafted and not yet checked by a fluent reader). */
+(function () {
+  'use strict';
+  var AS = window.AS;
+  AS.S.special_intro = ['Choose a category, then pick the ritual while booking. Booking follows the same steps as any Anushthan. No result is promised.', 'श्रेणी चुनें, फिर बुकिंग में अनुष्ठान चुनें। बुकिंग के चरण किसी भी अनुष्ठान जैसे हैं। किसी फल का वादा नहीं है।'];
+
+  /* English wording of the new category, list and booking questions */
+  var EN = ['Special Anushthan', 'Deity-wise Path, Jaap, Havan and Shanti rituals', 'Special Anushthan rituals', 'Which ritual do you wish?', 'The list depends on the category you chose. Ritual names are shown in English and Hindi.',
+    'Do you understand that no result is promised, no ritual is compulsory, and it does not replace medical, legal or financial help?'];
+  function add(lang, intro, words) {
+    var content = {};
+    EN.forEach(function (english, i) { content[english] = words[i]; });
+    AS.addLanguage(lang, { special_intro: intro }, content);
+  }
+  add('ru', 'Выберите категорию, а при бронировании — обряд. Шаги бронирования такие же, как для любого ануштхана. Никакой результат не обещается.',
+    ['Особый ануштхан', 'Патх, джапа, хаван и шанти по божествам', 'Обряды особого ануштхана', 'Какой обряд вы хотите?', 'Список зависит от выбранной категории. Названия обрядов даны на английском и хинди.',
+      'Понимаете ли вы, что результат не обещается, ни один обряд не обязателен и он не заменяет медицинскую, юридическую или финансовую помощь?']);
+  add('es', 'Elija una categoría y, al reservar, el rito. La reserva sigue los mismos pasos que cualquier Anushthan. No se promete ningún resultado.',
+    ['Anushthan especial', 'Paath, Japa, Havan y Shanti por deidad', 'Ritos del Anushthan especial', '¿Qué rito desea?', 'La lista depende de la categoría elegida. Los nombres de los ritos se muestran en inglés e hindi.',
+      '¿Entiende que no se promete ningún resultado, que ningún rito es obligatorio y que no sustituye la ayuda médica, legal o financiera?']);
+  add('fr', 'Choisissez une catégorie, puis le rite au moment de réserver. La réservation suit les mêmes étapes que tout Anushthan. Aucun résultat n’est promis.',
+    ['Anushthan spécial', 'Paath, Japa, Havan et Shanti par divinité', 'Rites de l’Anushthan spécial', 'Quel rite souhaitez-vous ?', 'La liste dépend de la catégorie choisie. Les noms des rites sont donnés en anglais et en hindi.',
+      'Comprenez-vous qu’aucun résultat n’est promis, qu’aucun rite n’est obligatoire et qu’il ne remplace aucune aide médicale, juridique ou financière ?']);
+})();
+
+;
+/* ===== i18n-report.js ===== */
+/* Wording for the booking report. English and Hindi, then Russian, Spanish and French
+   (the last three are machine-drafted and not yet checked by a fluent reader). */
+(function () {
+  'use strict';
+  var AS = window.AS;
+  var add = {
+    rep_title: ['Booking report', 'बुकिंग रिपोर्ट'],
+    rep_open: ['Booking report: print, PDF or Word', 'बुकिंग रिपोर्ट: प्रिंट, PDF या Word'],
+    rep_demo: ['Demonstration document. It is not a tax invoice, a receipt or proof of a confirmed booking. Statuses are as recorded in this app when it was printed. If this copy differs from the record in the app, for example after editing a Word file, the app’s record prevails.', 'प्रदर्शन (डेमो) दस्तावेज़। यह कर चालान, रसीद या पक्की बुकिंग का प्रमाण नहीं है। स्थिति प्रिंट के समय ऐप में दर्ज अनुसार है। यदि यह प्रति ऐप के अभिलेख से अलग हो, जैसे Word फ़ाइल बदलने पर, तो ऐप का अभिलेख मान्य होगा।'],
+    rep_printed: ['Report made on', 'रिपोर्ट बनाने का समय'], rep_requested_on: ['Requested on', 'अनुरोध का समय'], rep_ritual: ['Ritual chosen', 'चुना गया अनुष्ठान'],
+    rep_added_h: ['Details added by the person making this report', 'रिपोर्ट बनाने वाले द्वारा जोड़े गए विवरण'],
+    rep_added_note: ['These were typed for this report. They are not verified and are not part of the booking record or the agreement.', 'ये इस रिपोर्ट के लिए लिखे गए हैं। ये सत्यापित नहीं हैं और बुकिंग अभिलेख या अनुबंध का भाग नहीं हैं।'],
+    rep_f_person: ['Name to show (Yajman)', 'दिखाने का नाम (यजमान)'], rep_f_contact: ['Contact for the programme', 'कार्यक्रम हेतु संपर्क'], rep_f_venue: ['Venue details', 'आयोजन स्थल विवरण'], rep_f_notes: ['Notes and special wishes', 'टिप्पणी और विशेष इच्छाएँ'],
+    rep_details_h: ['Booking details as entered', 'भरे गए बुकिंग विवरण'], rep_answer: ['Answer', 'उत्तर'], rep_private_left: ['Private answers such as the Sankalp purpose and address are not kept in this demo and are not shown.', 'संकल्प प्रयोजन और पता जैसे निजी उत्तर इस डेमो में नहीं रखे जाते और नहीं दिखाए जाते।'],
+    rep_detail: ['Details', 'विवरण'], rep_accepted: ['accepted', 'स्वीकृत'], rep_not_accepted: ['not yet accepted', 'अभी स्वीकृत नहीं'], rep_estimate_note: ['An estimate, not a price. Lines marked “by quotation” have no amount yet.', 'यह अनुमान है, मूल्य नहीं। "कोटेशन पर" वाली पंक्तियों की राशि अभी नहीं है।'],
+    rep_ag_not_ready: ['The agreement is not yet prepared for this booking: that needs an accepted quotation and the acceptance of every required priest or Acharya. The standard wording follows for reading. Nothing below is signed.', 'इस बुकिंग का अनुबंध अभी तैयार नहीं है: इसके लिए स्वीकृत कोटेशन और हर आवश्यक पुजारी या आचार्य की स्वीकृति चाहिए। पढ़ने के लिए सामान्य पाठ नीचे है। नीचे कुछ भी हस्ताक्षरित नहीं है।'],
+    rep_ag_closed: ['This booking was cancelled. No signature shown here is in force.', 'यह बुकिंग रद्द हुई। यहाँ कोई हस्ताक्षर लागू नहीं है।'],
+    rep_priest_open: ['To be named', 'नाम तय होना बाकी'], rep_party: ['Party', 'पक्ष'], rep_signed_in_app: ['Recorded in the app', 'ऐप में दर्ज'], rep_paper_sign: ['Signature on paper', 'कागज़ पर हस्ताक्षर'],
+    rep_paper_note: ['A name typed in the app is not a verified electronic signature. A signature made on a printed copy is not recorded in the app. Ask your lawyer which form of signing and stamp duty is needed.', 'ऐप में लिखा नाम सत्यापित इलेक्ट्रॉनिक हस्ताक्षर नहीं है। छपी प्रति पर किया हस्ताक्षर ऐप में दर्ज नहीं होता। कौन सा हस्ताक्षर और स्टाम्प शुल्क आवश्यक है, अपने वकील से पूछें।'],
+    rep_end: ['End of report. Draft legal wording awaiting review by a lawyer.', 'रिपोर्ट समाप्त। क़ानूनी पाठ प्रारूप है, वकील की जाँच बाकी।'],
+    rep_edit_h: ['Edit: add your details and choose sections', 'संपादन: विवरण जोड़ें और भाग चुनें'],
+    rep_edit_demo: ['Demo: what you add is saved on this device only. Please do not enter real personal details, and never an ID number or bank detail.', 'डेमो: आपका जोड़ा विवरण केवल इसी उपकरण पर रहता है। कृपया वास्तविक निजी विवरण न भरें, और कोई पहचान संख्या या बैंक विवरण कभी नहीं।'],
+    rep_include: ['Sections to include', 'शामिल करने के भाग'], rep_part_details: ['Booking details', 'बुकिंग विवरण'], rep_part_lines: ['Services and progress', 'सेवाएँ और प्रगति'], rep_part_money: ['Prices and payments', 'मूल्य और भुगतान'], rep_part_terms: ['Refund, dispute and jurisdiction terms', 'धन वापसी, विवाद और क्षेत्राधिकार नियम'],
+    rep_locked: ['The booking record, amounts, statuses, disclaimer and agreement cannot be edited here. The disclaimer and agreement are always included.', 'बुकिंग अभिलेख, राशि, स्थिति, अस्वीकरण और अनुबंध यहाँ बदले नहीं जा सकते। अस्वीकरण और अनुबंध सदा शामिल रहते हैं।'],
+    rep_save: ['Save', 'सहेजें'], rep_saved: ['Saved on this device.', 'इस उपकरण पर सहेजा गया।'], rep_clear: ['Remove my additions', 'मेरे जोड़े विवरण हटाएँ'], rep_confirm_clear: ['Remove the details you added to this report?', 'इस रिपोर्ट में जोड़े गए विवरण हटाएँ?'],
+    rep_pdf: ['Print / Save as PDF', 'प्रिंट / PDF सहेजें'], rep_word: ['Download Word (.docx)', 'Word (.docx) डाउनलोड करें'], rep_word_done: ['Word file prepared. Check your downloads or choose where to save it.', 'Word फ़ाइल तैयार। डाउनलोड देखें या सहेजने का स्थान चुनें।'],
+    rep_pdf_hint: ['For a PDF, press Print and choose “Save as PDF” as the printer.', 'PDF के लिए प्रिंट दबाएँ और प्रिंटर में "Save as PDF" चुनें।']
+  };
+  var keys = Object.keys(add);
+  keys.forEach(function (k) { AS.S[k] = add[k]; });
+  function by(list) { var out = {}; keys.forEach(function (k, i) { out[k] = list[i]; }); return out; }
+  /* each list is in the same order as the keys above */
+  AS.addLanguage('ru', by([
+    'Отчёт о бронировании', 'Отчёт о бронировании: печать, PDF или Word',
+    'Демонстрационный документ. Это не налоговый счёт, не квитанция и не доказательство подтверждённого бронирования. Статусы указаны так, как записаны в приложении на момент печати. Если эта копия отличается от записи в приложении, например после правки файла Word, преимущество имеет запись в приложении.',
+    'Отчёт составлен', 'Запрошено', 'Выбранный обряд', 'Сведения, добавленные составителем отчёта', 'Они введены для этого отчёта. Они не проверены и не входят в запись бронирования или договор.',
+    'Имя для отчёта (яджман)', 'Контакт на время программы', 'Сведения о месте проведения', 'Примечания и пожелания', 'Данные бронирования, как они введены', 'Ответ', 'Личные ответы, например цель санкальпы и адрес, в этой демоверсии не сохраняются и не показываются.',
+    'Подробности', 'принято', 'ещё не принято', 'Это оценка, а не цена. У строк «по запросу» суммы пока нет.',
+    'Договор для этого бронирования ещё не подготовлен: нужны принятое предложение и согласие каждого обязательного жреца или ачарьи. Ниже для ознакомления приведён стандартный текст. Ничего ниже не подписано.',
+    'Это бронирование отменено. Ни одна показанная здесь подпись не действует.', 'Будет указан', 'Сторона', 'Записано в приложении', 'Подпись на бумаге',
+    'Имя, набранное в приложении, не является проверенной электронной подписью. Подпись на распечатке в приложении не фиксируется. Спросите юриста, какая форма подписания и гербовый сбор необходимы.', 'Конец отчёта. Проект юридического текста, ожидающий проверки юристом.',
+    'Правка: добавьте свои сведения и выберите разделы', 'Демоверсия: добавленное сохраняется только на этом устройстве. Не вводите настоящие личные данные и никогда не вводите номера документов или банковские реквизиты.',
+    'Включить разделы', 'Данные бронирования', 'Услуги и ход выполнения', 'Цены и платежи', 'Условия возврата, споров и юрисдикции', 'Запись бронирования, суммы, статусы, отказ от ответственности и договор здесь не редактируются. Отказ от ответственности и договор включаются всегда.',
+    'Сохранить', 'Сохранено на этом устройстве.', 'Удалить мои добавления', 'Удалить сведения, добавленные в этот отчёт?', 'Печать / сохранить в PDF', 'Скачать Word (.docx)', 'Файл Word готов. Проверьте загрузки или выберите место сохранения.', 'Чтобы получить PDF, нажмите «Печать» и выберите принтер «Сохранить как PDF».'
+  ]), {});
+  AS.addLanguage('es', by([
+    'Informe de la reserva', 'Informe de la reserva: imprimir, PDF o Word',
+    'Documento de demostración. No es una factura fiscal, un recibo ni prueba de una reserva confirmada. Los estados son los registrados en esta aplicación al imprimirlo. Si esta copia difiere del registro de la aplicación, por ejemplo tras editar un archivo Word, prevalece el registro de la aplicación.',
+    'Informe creado el', 'Solicitado el', 'Rito elegido', 'Datos añadidos por quien prepara el informe', 'Se escribieron para este informe. No están verificados ni forman parte del registro de la reserva ni del acuerdo.',
+    'Nombre que se mostrará (Yajman)', 'Contacto para el programa', 'Datos del lugar', 'Notas y deseos especiales', 'Datos de la reserva tal como se introdujeron', 'Respuesta', 'Las respuestas privadas, como el propósito del Sankalp y la dirección, no se guardan en esta demostración y no se muestran.',
+    'Detalles', 'aceptado', 'aún no aceptado', 'Es una estimación, no un precio. Las líneas «según presupuesto» aún no tienen importe.',
+    'El acuerdo de esta reserva aún no está preparado: requiere un presupuesto aceptado y la aceptación de cada sacerdote o Acharya necesario. A continuación figura el texto estándar para su lectura. Nada de lo siguiente está firmado.',
+    'Esta reserva fue cancelada. Ninguna firma mostrada aquí está en vigor.', 'Por designar', 'Parte', 'Registrado en la aplicación', 'Firma en papel',
+    'Un nombre escrito en la aplicación no es una firma electrónica verificada. La firma hecha en una copia impresa no queda registrada en la aplicación. Pregunte a su abogado qué forma de firma y qué timbre se necesitan.', 'Fin del informe. Texto jurídico en borrador pendiente de revisión por un abogado.',
+    'Editar: añada sus datos y elija secciones', 'Demostración: lo que añada se guarda solo en este dispositivo. No introduzca datos personales reales y nunca números de identidad ni datos bancarios.',
+    'Secciones que incluir', 'Datos de la reserva', 'Servicios y avance', 'Precios y pagos', 'Condiciones de reembolso, conflictos y jurisdicción', 'El registro de la reserva, los importes, los estados, el descargo y el acuerdo no se pueden editar aquí. El descargo y el acuerdo se incluyen siempre.',
+    'Guardar', 'Guardado en este dispositivo.', 'Quitar mis datos añadidos', '¿Quitar los datos que añadió a este informe?', 'Imprimir / Guardar como PDF', 'Descargar Word (.docx)', 'Archivo Word preparado. Revise sus descargas o elija dónde guardarlo.', 'Para obtener un PDF, pulse Imprimir y elija «Guardar como PDF» como impresora.'
+  ]), {});
+  AS.addLanguage('fr', by([
+    'Rapport de réservation', 'Rapport de réservation : imprimer, PDF ou Word',
+    'Document de démonstration. Ce n’est ni une facture fiscale, ni un reçu, ni la preuve d’une réservation confirmée. Les statuts sont ceux enregistrés dans l’application au moment de l’impression. Si cette copie diffère de l’enregistrement de l’application, par exemple après modification d’un fichier Word, l’enregistrement de l’application prévaut.',
+    'Rapport établi le', 'Demandé le', 'Rite choisi', 'Informations ajoutées par la personne qui établit le rapport', 'Elles ont été saisies pour ce rapport. Elles ne sont pas vérifiées et ne font partie ni de la réservation ni de l’accord.',
+    'Nom à afficher (Yajman)', 'Contact pour le programme', 'Informations sur le lieu', 'Notes et souhaits particuliers', 'Détails de la réservation tels que saisis', 'Réponse', 'Les réponses privées, comme l’intention du Sankalp et l’adresse, ne sont pas conservées dans cette démonstration et ne sont pas affichées.',
+    'Détails', 'accepté', 'pas encore accepté', 'Il s’agit d’une estimation, pas d’un prix. Les lignes « sur devis » n’ont pas encore de montant.',
+    'L’accord de cette réservation n’est pas encore établi : il faut un devis accepté et l’acceptation de chaque prêtre ou Acharya requis. Le texte type figure ci-dessous pour lecture. Rien ci-dessous n’est signé.',
+    'Cette réservation a été annulée. Aucune signature affichée ici n’est en vigueur.', 'À désigner', 'Partie', 'Enregistré dans l’application', 'Signature sur papier',
+    'Un nom saisi dans l’application n’est pas une signature électronique vérifiée. Une signature apposée sur une copie imprimée n’est pas enregistrée dans l’application. Demandez à votre avocat quelle forme de signature et quel droit de timbre sont nécessaires.', 'Fin du rapport. Texte juridique provisoire en attente de relecture par un avocat.',
+    'Modifier : ajoutez vos informations et choisissez les sections', 'Démonstration : vos ajouts sont enregistrés sur cet appareil uniquement. N’indiquez pas de données personnelles réelles, et jamais de numéro d’identité ni de coordonnées bancaires.',
+    'Sections à inclure', 'Détails de la réservation', 'Services et avancement', 'Prix et paiements', 'Conditions de remboursement, litiges et juridiction', 'L’enregistrement de la réservation, les montants, les statuts, l’avertissement et l’accord ne sont pas modifiables ici. L’avertissement et l’accord sont toujours inclus.',
+    'Enregistrer', 'Enregistré sur cet appareil.', 'Retirer mes ajouts', 'Retirer les informations ajoutées à ce rapport ?', 'Imprimer / Enregistrer en PDF', 'Télécharger Word (.docx)', 'Fichier Word prêt. Consultez vos téléchargements ou choisissez où l’enregistrer.', 'Pour obtenir un PDF, appuyez sur Imprimer et choisissez « Enregistrer au format PDF » comme imprimante.'
+  ]), {});
+})();
+
+;
+/* ===== i18n-brand.js ===== */
+/* The brand, kept in one place: name, maker, tagline, description and footer credit.
+   Names stay in Latin letters in every language. Hindi, Russian, Spanish and French wording is
+   machine-drafted from the owner's English and not yet checked by a fluent reader. */
+(function () {
+  'use strict';
+  var AS = window.AS;
+  AS.BRAND = { name: 'ANUSHTHAN SETU', hindiName: 'अनुष्ठान सेतु', author: 'Anoopam Shukla', authorAlso: 'Anupam Shukla' };
+  var add = {
+    brand_tagline: ['Tradition Connects. Faith Finds Its Way.', 'परंपरा जोड़ती है। आस्था अपनी राह पाती है।'],
+    brand_description: ['Your Trusted Gateway to Pujas, Anushthans, Sacred Temples and Spiritual Services.', 'पूजा, अनुष्ठान, पवित्र मंदिरों और आध्यात्मिक सेवाओं के लिए आपका विश्वसनीय द्वार।'],
+    brand_by: ['By {name}', 'प्रस्तुति: {name}'],
+    brand_rights: ['© {year} {brand}. All Rights Reserved.', '© {year} {brand}. सर्वाधिकार सुरक्षित।'],
+    brand_developed: ['Conceptualized and Developed by {name} ({also}).', 'परिकल्पना और विकास: {name} ({also})।'],
+    brand_connect: ['Connecting Devotees, Acharyas and Sacred Traditions through Technology.', 'तकनीक के माध्यम से भक्तों, आचार्यों और पवित्र परंपराओं को जोड़ते हुए।']
+  };
+  var keys = Object.keys(add);
+  keys.forEach(function (k) { AS.S[k] = add[k]; });
+  function by(list) { var out = {}; keys.forEach(function (k, i) { out[k] = list[i]; }); return out; }
+  AS.addLanguage('ru', by(['Традиция объединяет. Вера находит свой путь.', 'Ваш надёжный путь к пуджам, ануштханам, священным храмам и духовным услугам.', 'Автор: {name}', '© {year} {brand}. Все права защищены.', 'Идея и разработка: {name} ({also}).', 'Соединяя преданных, ачарьев и священные традиции с помощью технологий.']), {});
+  AS.addLanguage('es', by(['La tradición une. La fe encuentra su camino.', 'Su puerta de confianza a Pujas, Anushthans, templos sagrados y servicios espirituales.', 'Por {name}', '© {year} {brand}. Todos los derechos reservados.', 'Concebido y desarrollado por {name} ({also}).', 'Uniendo a devotos, Acharyas y tradiciones sagradas mediante la tecnología.']), {});
+  AS.addLanguage('fr', by(['La tradition relie. La foi trouve son chemin.', 'Votre porte d’entrée de confiance vers les pujas, anushthans, temples sacrés et services spirituels.', 'Par {name}', '© {year} {brand}. Tous droits réservés.', 'Conçu et développé par {name} ({also}).', 'Relier les fidèles, les Acharyas et les traditions sacrées grâce à la technologie.']), {});
+
+  AS.brandText = function (key) {
+    return AS.t(key, { name: AS.BRAND.author, also: AS.BRAND.authorAlso, brand: AS.BRAND.name, year: new Date().getFullYear() });
+  };
 })();
 
 ;

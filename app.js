@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   var AS = window.AS, h = AS.h, t = AS.t, icon = AS.icon;
-  AS.VERSION = '0.10';
+  AS.VERSION = '0.12';
   var SWITCH_OF = { temples: 'temples', online: 'online', priests: 'priests', 'travel-stay': 'stay', festivals: 'festival', 'live-darshan': 'darshan' };
   function enabled(items, key) { return items.filter(function (n) { var s = SWITCH_OF[n[key]]; return !s || AS.on(s); }); }
 
@@ -21,7 +21,7 @@
   AS.resolve = function (hash) {
     var r = AS.route(hash);
     var fn = Object.prototype.hasOwnProperty.call(AS.pages, r.name) ? AS.pages[r.name] : null;
-    var takesArg = ['catalog', 'priest', 'temple', 'order', 'document', 'service', 'book', 'draft', 'wiki', 'my', 'partner', 'admin', 'agreement', 'register'].indexOf(r.name) >= 0;
+    var takesArg = ['catalog', 'priest', 'temple', 'order', 'document', 'service', 'book', 'draft', 'wiki', 'my', 'partner', 'admin', 'agreement', 'register', 'vidhi', 'report'].indexOf(r.name) >= 0;
     /* a printable document has two parts: the booking number and the document number */
     var page = r.name === 'document' || r.name === 'register' ? (fn ? fn(r.arg, r.third) : null) : fn && !r.extra && (takesArg || !r.arg) ? fn(r.arg) : null; /* a null page means not found */
     return page || AS.ui.page(t('not_found'), null, h('a', { href: '#/', class: 'btn' }, t('go_home')));
@@ -29,7 +29,7 @@
 
   function current(key, r) {
     if (key === 'my' && (r.name === 'order' || r.name === 'document')) return 'page';
-    if (key === 'my' && r.name === 'agreement') return 'page';
+    if (key === 'my' && (r.name === 'agreement' || r.name === 'report')) return 'page';
     if ((key === 'priests' && r.name === 'priest') || (key === 'temples' && r.name === 'temple')) return 'page';
     if (key.indexOf('/') >= 0) return key === r.name + '/' + r.arg ? 'page' : null;
     return key === r.name ? 'page' : null;
@@ -69,7 +69,7 @@
       })) : null;
     return h('header', { class: 'top' },
       h('div', { class: 'top-row wrap' },
-        h(locked ? 'span' : 'a', { href: locked ? null : '#/', class: 'brand' }, icon('logo'), h('span', null, h('strong', null, 'ANUSHTHAN SETU'), h('small', null, AS.prefs.lang === 'hi' ? t('tagline') : 'अनुष्ठान सेतु'))),
+        h(locked ? 'span' : 'a', { href: locked ? null : '#/', class: 'brand' }, icon('logo'), h('span', null, h('strong', null, AS.BRAND.name), h('small', null, AS.brandText('brand_tagline')))),
         h('div', { class: 'controls' },
           languagePicker(),
           control({ 'data-focus': 'theme', 'aria-label': t('set_theme_toggle'), title: t('set_theme_toggle'), onclick: function () { AS.setPref('theme', AS.isDark() ? 'light' : 'dark'); AS.render(true); } }, icon(dark ? 'sun' : 'moon')),
@@ -78,6 +78,16 @@
       locked ? null : h('nav', { class: 'mainnav', 'aria-label': t('nav_main') }, h('ul', { class: 'wrap' }, enabled(NAV, 2).map(function (n) {
         return h('li', null, h('a', { href: n[0], 'aria-current': current(n[2], r) }, t(n[1])));
       }))));
+  }
+
+  function footer(locked) {
+    return h('footer', { class: 'foot' }, h('div', { class: 'wrap' },
+      h('div', { class: 'foot-brand' }, icon('logo'), h('p', { class: 'foot-name' }, AS.BRAND.name),
+        h('p', { class: 'foot-tagline' }, AS.brandText('brand_tagline')), h('p', { class: 'foot-by' }, AS.brandText('brand_by'))),
+      h('p', { class: 'foot-about' }, AS.brandText('brand_description')),
+      h('p', { class: 'foot-note' }, t('disclaimer')),
+      locked ? null : h('p', { class: 'foot-links' }, h('a', { href: '#/terms' }, t('terms_title'))),
+      h('div', { class: 'foot-credit' }, h('p', null, AS.brandText('brand_rights')), h('p', null, AS.brandText('brand_developed')), h('p', null, AS.brandText('brand_connect')))));
   }
 
   /* keep = redraw after a setting change: stay in place and keep keyboard focus */
@@ -97,7 +107,7 @@
     if (AS.cfg.preview) app.appendChild(h('div', { class: 'preview-bar', role: 'note' }, h('span', null, t('preview_bar')),
       h('button', { type: 'button', class: 'btn small', onclick: function () { AS.cfg.preview = false; AS.wizard.reset(); if (location.hash === '#/admin/publish') AS.render(false); else location.hash = '#/admin/publish'; } }, t('exit_preview'))));
     app.appendChild(h('main', { id: 'main', tabindex: '-1' }, page.node));
-    app.appendChild(h('footer', { class: 'foot' }, h('div', { class: 'wrap' }, h('strong', null, 'ANUSHTHAN SETU'), h('p', null, t('disclaimer')), locked ? null : h('p', null, h('a', { href: '#/terms' }, t('terms_title')))))); 
+    app.appendChild(footer(locked));
     var chat = locked ? null : AS.ui.whatsapp('wa-float', t('wa_short'));
     if (chat) app.appendChild(chat);
     if (!locked) app.appendChild(h('nav', { class: 'tabs', 'aria-label': t('nav_tabs') }, TABS.map(function (x) {

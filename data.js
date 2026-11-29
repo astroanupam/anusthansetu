@@ -535,6 +535,417 @@
       T('A public live Pooja link is added by the admin. A private link for your own booked Pooja will be shared only with you once bookings and sign-in exist.', 'सार्वजनिक लाइव पूजा लिंक एडमिन जोड़ता है। आपकी बुक की गई पूजा का निजी लिंक बुकिंग और साइन-इन आने पर केवल आपको दिया जाएगा।'),
       T('Festival dates depend on the Panchang, the place and the tradition. Confirm with your local Panchang before planning.', 'त्योहार की तारीख़ पंचांग, स्थान और परंपरा पर निर्भर है। योजना से पहले अपने स्थानीय पंचांग से पुष्टि करें।')
     ], links: ['how-booking-works'], services: [], sources: '', status: 'draft', reviewer: '', reviewedOn: '', active: true });
+
+  /* ---------- Shodash Sanskaar: each bookable as a Pooja or Vidhan ----------
+     The commonly cited list of sixteen, without Antyeshti (the last rites), which the owner removed.Grihya Sutra and regional traditions differ in the list, the order, the age
+     and the procedure: an Acharya must approve every entry. No programme, Samagri list or fee is supplied. */
+  seed.categories.push({ id: 'sanskar', group: 'pooja-paath', icon: 'kalash', name: T('Shodash Sanskaar', 'षोडश संस्कार'), note: T('Sanskaras of life', 'जीवन के संस्कार') });
+  function sanskar(id, en, hi, den, dhi, modes) { return { id: id + '-sanskar', category: 'sanskar', name: T(en, hi), about: T(den, dhi), modes: modes || ['home', 'temple', 'other'] }; }
+  seed.sanskars = [
+    sanskar('garbhadhan', 'Garbhadhan Sanskaar', 'गर्भाधान संस्कार', 'Prayers before conception for a healthy family life.', 'स्वस्थ पारिवारिक जीवन हेतु गर्भधारण से पहले की प्रार्थना।'),
+    sanskar('pumsavan', 'Pumsavan Sanskaar', 'पुंसवन संस्कार', 'Prayers during pregnancy for the well-being of mother and child. No rite decides or changes a child’s sex.', 'गर्भावस्था में माँ और शिशु के कल्याण की प्रार्थना। कोई भी विधान शिशु का लिंग तय या परिवर्तित नहीं करता।'),
+    sanskar('simantonnayan', 'Simantonnayan Sanskaar', 'सीमन्तोन्नयन संस्कार', 'Blessing of the expectant mother in later pregnancy.', 'गर्भावस्था के बाद के महीनों में गर्भवती माँ का मंगल विधान।'),
+    sanskar('jatakarma', 'Jatakarma Sanskaar', 'जातकर्म संस्कार', 'Rites of welcome after birth. The medical care of mother and baby comes first; give the newborn nothing by mouth without the doctor’s advice.', 'जन्म के बाद स्वागत विधान। माँ और शिशु की चिकित्सा देखभाल पहले; डॉक्टर की सलाह के बिना नवजात को मुँह से कुछ न दें।'),
+    sanskar('namakaran', 'Namakaran Sanskaar', 'नामकरण संस्कार', 'Naming of the child.', 'शिशु का नाम रखने का संस्कार।'),
+    sanskar('nishkraman', 'Nishkraman Sanskaar', 'निष्क्रमण संस्कार', 'The child’s first outing, when the child is well.', 'शिशु को पहली बार बाहर ले जाने का संस्कार, जब शिशु स्वस्थ हो।'),
+    sanskar('annaprashan', 'Annaprashan Sanskaar', 'अन्नप्राशन संस्कार', 'The child’s first solid food. Follow the doctor’s advice on when to begin and what to give.', 'शिशु का पहला अन्न ग्रहण। कब और क्या दें, इसमें डॉक्टर की सलाह मानें।'),
+    sanskar('chudakarma', 'Chudakarma (Mundan) Sanskaar', 'चूड़ाकर्म (मुंडन) संस्कार', 'The first tonsure. Use a clean, new blade and gentle, experienced hands.', 'पहला मुंडन। साफ़ नया ब्लेड और अनुभवी, कोमल हाथ रखें।'),
+    sanskar('karnavedh', 'Karnavedh Sanskaar', 'कर्णवेध संस्कार', 'Ear piercing. It should be done by a trained person with sterile tools.', 'कान छेदन। यह प्रशिक्षित व्यक्ति द्वारा कीटाणुरहित साधनों से हो।'),
+    sanskar('vidyarambh', 'Vidyarambh Sanskaar', 'विद्यारम्भ संस्कार', 'The beginning of learning.', 'शिक्षा आरंभ करने का संस्कार।'),
+    sanskar('upanayan', 'Upanayan (Yagyopavit) Sanskaar', 'उपनयन (यज्ञोपवीत) संस्कार', 'Investiture with the sacred thread.', 'यज्ञोपवीत धारण का संस्कार।'),
+    sanskar('vedarambh', 'Vedarambh Sanskaar', 'वेदारम्भ संस्कार', 'The beginning of Vedic study.', 'वेद अध्ययन आरंभ करने का संस्कार।'),
+    sanskar('keshant', 'Keshant Sanskaar', 'केशान्त संस्कार', 'The first shaving in youth, during the period of study.', 'अध्ययन काल में युवावस्था का पहला क्षौर संस्कार।'),
+    sanskar('samavartan', 'Samavartan Sanskaar', 'समावर्तन संस्कार', 'Completion of studies and return home.', 'अध्ययन पूर्ण कर घर लौटने का संस्कार।'),
+    sanskar('vivah', 'Vivah Sanskaar', 'विवाह संस्कार', 'The marriage sanskaar. Only when both are of legal marriage age (in India, the bride at least 18 and the groom at least 21) and both consent. The rite does not replace legal registration of the marriage.', 'विवाह संस्कार। केवल जब दोनों विवाह की क़ानूनी आयु के हों (भारत में वधू कम से कम 18 और वर कम से कम 21 वर्ष) और दोनों सहमत हों। यह विधान विवाह के क़ानूनी पंजीकरण का स्थान नहीं लेता।')  ];
+  seed.services = seed.services.concat(seed.sanskars);
+  seed.sanskars.forEach(function (s) {
+    seed.teams[s.id] = [{ role: 'main_priest', min: 1, max: 1, mandatory: true, perPerformer: false }];
+    /* so the practice booking can be followed to the end; both people are invented */
+    seed.professionals.forEach(function (p) {
+      if (p.id === 'demo_priest_one' || p.id === 'demo_pandit_four') p.competencies.push({ service: s.id, role: 'main_priest', approvedBy: 'DEMO', validUntil: '', restricted: false });
+    });
+  });
+  /* only the invented demo temple lists them: no real temple is said to offer a sanskaar */
+  seed.temples.filter(function (x) { return x.id === 't1'; }).forEach(function (x) {
+    seed.sanskars.filter(function (s) { return s.modes.indexOf('temple') >= 0; }).forEach(function (s) { x.sevas.push({ service: s.id, charge: 0, leadDays: 3 }); });
+  });
+  seed.wiki.push({ id: 'shodash-sanskar', title: T('Shodash Sanskaar: sanskaras of life', 'षोडश संस्कार: जीवन के संस्कार'),
+    summary: T('The sanskaras of life, from before birth to adult life.', 'जन्म से पहले से वयस्क जीवन तक के संस्कार।'),
+    body: [
+      T('Sanskaras offered here: ' +seed.sanskars.map(function (s, i) { return (i + 1) + '. ' + s.name.en.replace(' Sanskaar', ''); }).join(', ') + '.', 'यहाँ उपलब्ध संस्कार: ' + seed.sanskars.map(function (s, i) { return (i + 1) + '. ' + s.name.hi.replace(' संस्कार', ''); }).join(', ') + '।'),
+      T('The traditional list of sixteen also counts Antyeshti, the last rites. It is not offered here.', 'सोलह की परंपरागत सूची में अंत्येष्टि (अंतिम संस्कार) भी गिना जाता है। वह यहाँ उपलब्ध नहीं है।'),
+      T('Texts and family traditions differ in which sanskaras are counted, their order, the suitable age and the Vidhan. Please follow your Acharya and your family tradition.', 'कौन से संस्कार गिने जाते हैं, उनका क्रम, उचित आयु और विधान ग्रंथों और कुल परंपराओं में अलग हैं। अपने आचार्य और कुल परंपरा का पालन करें।'),
+      T('A sanskaar is a religious observance. It promises no result and never replaces medical care or legal requirements.', 'संस्कार धार्मिक अनुष्ठान है। यह किसी फल का वादा नहीं करता और चिकित्सा या क़ानूनी आवश्यकताओं का स्थान कभी नहीं लेता।')
+    ], links: ['how-booking-works'], services: seed.sanskars.map(function (s) { return s.id; }), sources: '', status: 'draft', reviewer: '', reviewedOn: '', active: true });
+
+  /* ---------- Dasha Mahavidya: the ten forms, each bookable as a Pooja or Anushthan ----------
+     PUBLIC DEVOTIONAL WORSHIP ONLY. No Tantric initiation (Diksha), no restricted mantra or practice, and
+     no promised result. The themes are introductory devotional themes; traditions and lineages interpret
+     them differently. No programme, Samagri list or fee is supplied. An Acharya must approve every entry. */
+  seed.categories.push({ id: 'mahavidya', group: 'pooja-paath', icon: 'diya', name: T('Dasha Mahavidya', 'दश महाविद्या'), note: T('Worship of the ten forms of the Devi', 'देवी के दस रूपों की उपासना') });
+  function mahavidya(id, en, hi, themeEn, themeHi) {
+    return { id: id + '-mahavidya', category: 'mahavidya', name: T(en + ' Pooja and Anushthan', hi + ' पूजा और अनुष्ठान'),
+      about: T('Public devotional worship of ' + en + '. Introductory theme: ' + themeEn + '. No result is promised, and it is not Diksha.', hi + ' की सार्वजनिक भक्ति-उपासना। परिचयात्मक भाव: ' + themeHi + '। किसी फल का वादा नहीं, और यह दीक्षा नहीं है।'), modes: ['online', 'home', 'temple', 'other'] };
+  }
+  seed.mahavidyas = [
+    mahavidya('kali', 'Maa Kali', 'माँ काली', 'transformation, time and liberation', 'रूपांतरण, काल और मुक्ति'),
+    mahavidya('tara', 'Maa Tara', 'माँ तारा', 'protection, wisdom and guidance', 'रक्षा, ज्ञान और मार्गदर्शन'),
+    mahavidya('tripura-sundari', 'Maa Tripura Sundari (Shodashi)', 'माँ त्रिपुरसुन्दरी (षोडशी)', 'beauty, harmony and consciousness', 'सौंदर्य, सामंजस्य और चेतना'),
+    mahavidya('bhuvaneshwari', 'Maa Bhuvaneshwari', 'माँ भुवनेश्वरी', 'universal manifestation and space', 'विश्व की अभिव्यक्ति और आकाश'),
+    mahavidya('tripura-bhairavi', 'Maa Tripura Bhairavi', 'माँ त्रिपुर भैरवी', 'discipline, energy and austerity', 'अनुशासन, ऊर्जा और तप'),
+    mahavidya('chhinnamasta', 'Maa Chhinnamasta', 'माँ छिन्नमस्ता', 'self-transformation and transcendence', 'आत्म-रूपांतरण और परात्परता'),
+    mahavidya('dhumavati', 'Maa Dhumavati', 'माँ धूमावती', 'detachment and spiritual discernment', 'वैराग्य और आध्यात्मिक विवेक'),
+    mahavidya('bagalamukhi', 'Maa Bagalamukhi', 'माँ बगलामुखी', 'restraint, protection and stillness', 'संयम, रक्षा और स्थिरता'),
+    mahavidya('matangi', 'Maa Matangi', 'माँ मातंगी', 'speech, music and knowledge', 'वाणी, संगीत और विद्या'),
+    mahavidya('kamala', 'Maa Kamala', 'माँ कमला', 'prosperity, abundance and auspiciousness', 'समृद्धि, पूर्णता और मंगल')
+  ];
+  seed.services = seed.services.concat(seed.mahavidyas);
+  seed.mahavidyas.forEach(function (s) {
+    seed.teams[s.id] = [{ role: 'main_priest', min: 1, max: 1, mandatory: true, perPerformer: false }];
+    /* so the practice booking can be followed to the end; both people are invented */
+    seed.professionals.forEach(function (p) {
+      if (p.id === 'demo_priest_one' || p.id === 'demo_pandit_four') p.competencies.push({ service: s.id, role: 'main_priest', approvedBy: 'DEMO', validUntil: '', restricted: false });
+    });
+  });
+  /* only the invented demo temple lists them: no real temple is said to offer these services */
+  seed.temples.filter(function (x) { return x.id === 't1'; }).forEach(function (x) {
+    seed.mahavidyas.forEach(function (s) { x.sevas.push({ service: s.id, charge: 0, leadDays: 3 }); });
+  });
+  seed.wiki.push({ id: 'dasha-mahavidya', title: T('Dasha Mahavidya: the ten forms', 'दश महाविद्या: दस रूप'),
+    summary: T('The ten forms, and what a booking here does and does not include.', 'दस रूप, और यहाँ की बुकिंग में क्या शामिल है और क्या नहीं।'),
+    body: [
+      T('The ten Mahavidyas: ' + seed.mahavidyas.map(function (s, i) { return (i + 1) + '. ' + s.name.en.replace(' Pooja and Anushthan', ''); }).join(', ') + '.', 'दस महाविद्याएँ: ' + seed.mahavidyas.map(function (s, i) { return (i + 1) + '. ' + s.name.hi.replace(' पूजा और अनुष्ठान', ''); }).join(', ') + '।'),
+      T('Darshan at a temple, a devotional Pooja, an Acharya-led Anushthan, mantra initiation (Diksha) and specialised Tantric Sadhana are different things. A booking here is for public devotional worship only. It is not Diksha and gives no authority to practise.', 'मंदिर दर्शन, भक्ति पूजा, आचार्य के नेतृत्व में अनुष्ठान, मंत्र दीक्षा और विशेष तांत्रिक साधना अलग-अलग हैं। यहाँ की बुकिंग केवल सार्वजनिक भक्ति-उपासना के लिए है। यह दीक्षा नहीं है और किसी साधना का अधिकार नहीं देती।'),
+      T('Initiation-based practice belongs with a qualified Guru of an authentic lineage. Restricted mantras and procedures are not published here.', 'दीक्षा पर आधारित साधना प्रामाणिक परंपरा के योग्य गुरु के पास होती है। प्रतिबंधित मंत्र और विधियाँ यहाँ प्रकाशित नहीं की जातीं।'),
+      T('The themes shown are introductory devotional themes. Lineages interpret them differently. No spiritual, material or other result is promised.', 'दिखाए गए भाव परिचयात्मक भक्ति-भाव हैं। परंपराएँ इनकी अलग व्याख्या करती हैं। किसी आध्यात्मिक, भौतिक या अन्य फल का वादा नहीं है।')
+    ], links: ['how-booking-works'], services: seed.mahavidyas.map(function (s) { return s.id; }), sources: '', status: 'draft', reviewer: '', reviewedOn: '', active: true });
+})();
+
+;
+/* ===== vidhi-data.js ===== */
+/* DRAFT Pujan Vidhi for the sanskaars (blueprint stage 1). Antyeshti was removed at the owner's request.
+   Source: the activity tables in the blueprint the owner supplied on 2026-11-29. They are a baseline
+   outline, NOT verified against any scripture and NOT approved by an Acharya. No mantra text, duration
+   or quantity is given. Grihya Sutra, regional and family traditions differ.
+   Change made to the supplied tables: safety notes are added.
+   A step marked [1] depends on tradition or is optional, as the supplied table says. */
+(function () {
+  'use strict';
+  var AS = window.AS;
+  function T(en, hi) { return { en: en, hi: hi }; }
+
+  /* activities that recur, as [English, Hindi] */
+  var N = {
+    sankalpa: ['Sankalpa', 'संकल्प'], ganesh: ['Ganesh Pujan', 'गणेश पूजन'], punyaha: ['Punyahavachan', 'पुण्याहवाचन'], kuldevta: ['Kuldevta Pujan', 'कुलदेवता पूजन'], ishta: ['Ishta Devata Pujan', 'इष्ट देवता पूजन'],
+    graha: ['Graha Shanti', 'ग्रह शांति'], havan: ['Havan', 'हवन'], purnahuti: ['Purnahuti', 'पूर्णाहुति'], ashirwad: ['Ashirwad', 'आशीर्वाद'], kalash: ['Kalash Sthapana', 'कलश स्थापना'], matrika: ['Matrika Pujan', 'मातृका पूजन'],
+    path: ['Mantra Path', 'मंत्र पाठ'], ayushya: ['Ayushya Mantra', 'आयुष्य मंत्र'], guru: ['Guru Pujan', 'गुरु पूजन'], saraswati: ['Saraswati Pujan', 'सरस्वती पूजन'], veda: ['Veda Pujan', 'वेद पूजन'], dakshina: ['Guru Dakshina', 'गुरु दक्षिणा'], snana: ['Snana', 'स्नान']
+  };
+  /* materials, English to Hindi */
+  var M = {
+    'Jal, Akshat': 'जल, अक्षत', 'Durva, Modak': 'दूर्वा, मोदक', 'Jal, Kalash': 'जल, कलश', 'Flowers, Deep': 'पुष्प, दीप', 'Pushpa, Naivedya': 'पुष्प, नैवेद्य', 'Graha Samagri': 'ग्रह सामग्री', 'Akshat, Pushpa': 'अक्षत, पुष्प',
+    'Havan Samagri': 'हवन सामग्री', 'Prasad': 'प्रसाद', 'Durva': 'दूर्वा', 'Kalash, Mango leaves': 'कलश, आम के पत्ते', 'Flowers': 'पुष्प', 'Naivedya': 'नैवेद्य', 'Pushpa': 'पुष्प', 'Pustak': 'पुस्तक', 'Ghee, Samagri': 'घी, सामग्री',
+    'Kalash': 'कलश', 'Kumkum, Flowers': 'कुमकुम, पुष्प', 'Comb, Flowers': 'कंघी, पुष्प', 'Sweets': 'मिठाई', 'Jal': 'जल', 'Akshat': 'अक्षत', 'Deep': 'दीप', 'Mantra text': 'मंत्र पाठ्य', 'Panchang': 'पंचांग', 'Name list': 'नाम सूची',
+    'Red flowers': 'लाल पुष्प', 'White flowers': 'सफ़ेद पुष्प', 'Clean cloth': 'स्वच्छ वस्त्र', 'Rice, Flowers': 'चावल, पुष्प', 'Rice': 'चावल', 'Age-appropriate food': 'आयु के अनुसार भोजन', 'Clean tools': 'स्वच्छ औज़ार', 'Clean water': 'स्वच्छ जल', 'Chandan': 'चंदन',
+    'Sterile equipment': 'कीटाणुरहित उपकरण', 'Medical supplies': 'चिकित्सा सामग्री', 'Books': 'पुस्तकें', 'Pen': 'लेखनी', 'Rice, Slate': 'चावल, स्लेट', 'Yajnopavita': 'यज्ञोपवीत', 'Mekhala': 'मेखला', 'Danda': 'दंड', 'Bhiksha Patra': 'भिक्षा पात्र',
+    'Veda Granth': 'वेद ग्रंथ', 'Dakshina': 'दक्षिणा', 'Water': 'जल', 'New clothes': 'नए वस्त्र', 'Tilak': 'तिलक', 'Garlands': 'वरमाला', 'Laja': 'लाजा (खील)', 'Sindoor': 'सिंदूर', 'Mangalsutra': 'मंगलसूत्र',
+    'Bamboo, Cloth': 'बाँस, वस्त्र', 'Prescribed materials': 'विधि अनुसार सामग्री'
+  };
+  function S(name, en, hi, material, conditional) {
+    var n = typeof name === 'string' ? N[name] : name;
+    return { name: T(n[0], n[1]), text: T(en, hi), samagri: T(material, M[material] || ''), conditional: !!conditional };
+  }
+  function V(id, steps, noteEn, noteHi) { return { id: id + '-sanskar', status: 'draft', steps: steps, note: noteEn ? T(noteEn, noteHi) : null }; }
+
+  /* life stages, as grouped in the blueprint */
+  AS.vidhiStages = [
+    { id: 'prebirth', services: ['garbhadhan', 'pumsavan', 'simantonnayan'] },
+    { id: 'childhood', services: ['jatakarma', 'namakaran', 'nishkraman', 'annaprashan', 'chudakarma', 'karnavedh'] },
+    { id: 'education', services: ['vidyarambh', 'upanayan', 'vedarambh', 'keshant'] },
+    { id: 'adult', services: ['samavartan', 'vivah'] }
+  ].map(function (g) { g.services = g.services.map(function (x) { return x + '-sanskar'; }); return g; });
+
+  AS.vidhis = [
+    V('garbhadhan', [
+      S('sankalpa', 'The couple takes the ritual resolve.', 'दंपति अनुष्ठान का संकल्प लेते हैं।', 'Jal, Akshat'),
+      S('ganesh', 'Invocation of Shri Ganesh.', 'श्री गणेश का आवाहन।', 'Durva, Modak'),
+      S('punyaha', 'Traditional purification and auspicious invocation.', 'परंपरागत शुद्धि और मंगल आवाहन।', 'Jal, Kalash'),
+      S('kuldevta', 'Worship of the family deity.', 'कुलदेवता की पूजा।', 'Flowers, Deep'),
+      S('ishta', 'Prayer to the chosen deity.', 'इष्ट देवता से प्रार्थना।', 'Pushpa, Naivedya'),
+      S('graha', 'Optional planetary peace ritual.', 'वैकल्पिक ग्रह शांति विधान।', 'Graha Samagri', 1),
+      S(['Dampati Sankalpa', 'दंपति संकल्प'], 'Joint prayer for responsible parenthood.', 'ज़िम्मेदार माता-पिता बनने की संयुक्त प्रार्थना।', 'Akshat, Pushpa'),
+      S('havan', 'Mantra-based offerings according to the tradition.', 'परंपरा के अनुसार मंत्रों सहित आहुति।', 'Havan Samagri'),
+      S('purnahuti', 'Completion of the fire offering.', 'हवन की पूर्णाहुति।', 'Havan Samagri'),
+      S('ashirwad', 'Blessings and concluding prayer.', 'आशीर्वाद और समापन प्रार्थना।', 'Prasad')
+    ]),
+    V('pumsavan', [
+      S('sankalpa', 'Prayer for the well-being of mother and child.', 'माँ और शिशु के कल्याण की प्रार्थना।', 'Jal, Akshat'),
+      S('ganesh', 'Prayer for the removal of obstacles.', 'विघ्न निवारण की प्रार्थना।', 'Durva, Modak'),
+      S('kalash', 'The sacred Kalash is established.', 'पवित्र कलश की स्थापना।', 'Kalash, Mango leaves'),
+      S('matrika', 'Invocation of the divine mothers, where prescribed.', 'जहाँ विधान हो, मातृ शक्तियों का आवाहन।', 'Flowers', 1),
+      S('kuldevta', 'Worship of the family deity.', 'कुलदेवता की पूजा।', 'Naivedya'),
+      S('ishta', 'Blessings for a healthy pregnancy.', 'स्वस्थ गर्भावस्था हेतु आशीर्वाद की प्रार्थना।', 'Pushpa'),
+      S('path', 'Vedic prayers approved by the tradition.', 'परंपरा द्वारा मान्य वैदिक प्रार्थनाएँ।', 'Pustak'),
+      S('havan', 'Prescribed Havan, optional.', 'विधान अनुसार हवन, वैकल्पिक।', 'Havan Samagri', 1),
+      S('purnahuti', 'Completion of the offerings.', 'आहुतियों की पूर्णता।', 'Ghee, Samagri'),
+      S('ashirwad', 'Blessings for mother and child.', 'माँ और शिशु के लिए आशीर्वाद।', 'Prasad')
+    ], 'The old association of this rite with a wish for a male child is not an aim of this service. No sex determination or sex selection is offered or supported.', 'पुत्र की इच्छा से इस संस्कार का पुराना संबंध इस सेवा का उद्देश्य नहीं है। लिंग जाँच या लिंग चयन की कोई सेवा या सहायता नहीं दी जाती।'),
+    V('simantonnayan', [
+      S('sankalpa', 'Resolve for mother and child.', 'माँ और शिशु के लिए संकल्प।', 'Jal, Akshat'),
+      S('ganesh', 'Invocation of Ganesh.', 'गणेश का आवाहन।', 'Durva'),
+      S('kalash', 'Sacred water is installed.', 'पवित्र जल कलश की स्थापना।', 'Kalash'),
+      S('matrika', 'Invocation of the divine mother energies.', 'दिव्य मातृ शक्तियों का आवाहन।', 'Flowers'),
+      S(['Gauri Pujan', 'गौरी पूजन'], 'Worship of Maa Gauri.', 'माँ गौरी की पूजा।', 'Kumkum, Flowers'),
+      S('kuldevta', 'Worship of the family deity.', 'कुलदेवता की पूजा।', 'Naivedya'),
+      S('path', 'Prayers for blessing and protection.', 'आशीर्वाद और रक्षा की प्रार्थनाएँ।', 'Pustak'),
+      S(['Simanta Kriya', 'सीमंत क्रिया'], 'Symbolic parting of the hair, where prescribed.', 'जहाँ विधान हो, प्रतीकात्मक माँग भरने (केश विभाजन) की क्रिया।', 'Comb, Flowers', 1),
+      S('havan', 'Optional Vedic fire ritual.', 'वैकल्पिक वैदिक अग्नि अनुष्ठान।', 'Havan Samagri', 1),
+      S('ashirwad', 'Family blessings and Prasad.', 'परिवार का आशीर्वाद और प्रसाद।', 'Sweets')
+    ]),
+    V('jatakarma', [
+      S(['Shuddhi', 'शुद्धि'], 'The ritual space is prepared.', 'अनुष्ठान स्थल की तैयारी।', 'Jal'),
+      S('sankalpa', 'Birth details and the family’s intention.', 'जन्म विवरण और परिवार का भाव।', 'Akshat'),
+      S(['Ganesh Smaran', 'गणेश स्मरण'], 'Prayer to Ganesh.', 'गणेश से प्रार्थना।', 'Flowers'),
+      S(['Kuldevta Smaran', 'कुलदेवता स्मरण'], 'Invocation of the family deity.', 'कुलदेवता का आवाहन।', 'Deep'),
+      S(['Jatakarma Mantra', 'जातकर्म मंत्र'], 'Recitation of the prescribed birth mantras.', 'निर्धारित जन्म मंत्रों का पाठ।', 'Mantra text'),
+      S(['Medha Prayer', 'मेधा प्रार्थना'], 'Prayer for intelligence and well-being.', 'बुद्धि और कल्याण की प्रार्थना।', 'Pushpa'),
+      S(['Ayushya Prayer', 'आयुष्य प्रार्थना'], 'Blessing for a long and healthy life.', 'दीर्घ और स्वस्थ जीवन का आशीर्वाद।', 'Akshat'),
+      S('havan', 'If prescribed and safely arranged.', 'यदि विधान हो और सुरक्षित व्यवस्था हो।', 'Havan Samagri', 1),
+      S('ashirwad', 'Blessings for the newborn and parents.', 'नवजात और माता-पिता के लिए आशीर्वाद।', 'Prasad')
+    ], 'Safety: nothing, including honey, ghee, water or herbs, is to be put in a newborn’s mouth as part of this outline. Any symbolic act involving the baby needs review for newborn safety and never overrides medical advice.', 'सुरक्षा: इस रूपरेखा के अंतर्गत नवजात के मुँह में शहद, घी, जल या जड़ी-बूटी सहित कुछ भी न डालें। शिशु से जुड़ी कोई प्रतीकात्मक क्रिया नवजात सुरक्षा की जाँच के बाद ही हो और चिकित्सा सलाह से ऊपर कभी नहीं।'),
+    V('namakaran', [
+      S('sankalpa', 'Birth and family details are stated.', 'जन्म और परिवार का विवरण कहा जाता है।', 'Jal'),
+      S('ganesh', 'Worship of Ganesh.', 'गणेश पूजा।', 'Durva'),
+      S('kalash', 'The Kalash is installed.', 'कलश की स्थापना।', 'Kalash'),
+      S(['Navagraha Pujan', 'नवग्रह पूजन'], 'Invocation of the Grahas, if prescribed.', 'यदि विधान हो, ग्रहों का आवाहन।', 'Graha Samagri', 1),
+      S('kuldevta', 'Worship of the family deity.', 'कुलदेवता की पूजा।', 'Flowers'),
+      S(['Nakshatra Consideration', 'नक्षत्र विचार'], 'The naming syllable is found according to the chosen tradition.', 'चुनी हुई परंपरा के अनुसार नामाक्षर निश्चित किया जाता है।', 'Panchang'),
+      S(['Name Selection', 'नाम चयन'], 'The formal and family names are chosen.', 'औपचारिक और घर का नाम चुना जाता है।', 'Name list'),
+      S(['Namakarana', 'नामकरण'], 'The name is announced or symbolically whispered, as prescribed.', 'विधान के अनुसार नाम घोषित किया या प्रतीक रूप से कान में कहा जाता है।', 'Pushpa'),
+      S('ayushya', 'Prayer for health and long life.', 'स्वास्थ्य और दीर्घायु की प्रार्थना।', 'Mantra text'),
+      S('ashirwad', 'Blessings from the elders.', 'बड़ों का आशीर्वाद।', 'Prasad')
+    ]),
+    V('nishkraman', [
+      S('sankalpa', 'Resolve for the first-outing ceremony.', 'पहली बार बाहर ले जाने के विधान का संकल्प।', 'Jal'),
+      S('ganesh', 'Worship of Ganesh.', 'गणेश पूजा।', 'Durva'),
+      S(['Surya Pujan', 'सूर्य पूजन'], 'Prayer to Surya.', 'सूर्य से प्रार्थना।', 'Red flowers'),
+      S(['Chandra Smaran', 'चंद्र स्मरण'], 'Prayer to Chandra, where prescribed.', 'जहाँ विधान हो, चंद्र से प्रार्थना।', 'White flowers', 1),
+      S(['Disha Vandana', 'दिशा वंदना'], 'Prayer to the directions.', 'दिशाओं की वंदना।', 'Akshat'),
+      S(['Devata Smaran', 'देवता स्मरण'], 'Invocation of the family deity.', 'कुलदेवता का आवाहन।', 'Deep'),
+      S(['First Outing', 'प्रथम निष्क्रमण'], 'The child is symbolically introduced to the outside world.', 'शिशु का बाहरी संसार से प्रतीकात्मक परिचय।', 'Clean cloth'),
+      S('ashirwad', 'Blessings for the child.', 'शिशु के लिए आशीर्वाद।', 'Prasad')
+    ], 'Take the child out only when well, and protect the child from heat, cold, direct strong sun and crowds. Follow the doctor’s advice.', 'शिशु स्वस्थ हो तभी बाहर ले जाएँ और गर्मी, ठंड, तेज़ धूप और भीड़ से बचाएँ। डॉक्टर की सलाह मानें।'),
+    V('annaprashan', [
+      S('sankalpa', 'Resolve for the first-food ceremony.', 'अन्नप्राशन का संकल्प।', 'Jal'),
+      S('ganesh', 'Worship of Ganesh.', 'गणेश पूजा।', 'Durva'),
+      S(['Annapurna Pujan', 'अन्नपूर्णा पूजन'], 'Worship of Maa Annapurna.', 'माँ अन्नपूर्णा की पूजा।', 'Rice, Flowers'),
+      S('kuldevta', 'Invocation of the family deity.', 'कुलदेवता का आवाहन।', 'Naivedya'),
+      S(['Anna Pujan', 'अन्न पूजन'], 'Symbolic worship of food.', 'अन्न की प्रतीकात्मक पूजा।', 'Rice'),
+      S('path', 'Prayers of gratitude for food and for well-being.', 'अन्न के प्रति कृतज्ञता और कल्याण की प्रार्थनाएँ।', 'Mantra text'),
+      S(['First Feeding', 'प्रथम अन्न ग्रहण'], 'The first suitable solid food, under parental and medical guidance.', 'माता-पिता और चिकित्सक के मार्गदर्शन में पहला उचित ठोस आहार।', 'Age-appropriate food'),
+      S(['Family Blessings', 'पारिवारिक आशीर्वाद'], 'Blessings for nourishment and health.', 'पोषण और स्वास्थ्य का आशीर्वाद।', 'Prasad'),
+      S('purnahuti', 'Optional concluding Havan.', 'वैकल्पिक समापन हवन।', 'Havan Samagri', 1)
+    ], 'Ask the child’s doctor when to begin solid food and what is safe. Watch for allergy and choking.', 'ठोस आहार कब शुरू करें और क्या सुरक्षित है, शिशु के डॉक्टर से पूछें। एलर्जी और गले में अटकने से सावधान रहें।'),
+    V('chudakarma', [
+      S('sankalpa', 'Resolve for the Mundan ceremony.', 'मुंडन संस्कार का संकल्प।', 'Jal'),
+      S('ganesh', 'Invocation of Ganesh.', 'गणेश का आवाहन।', 'Durva'),
+      S('kuldevta', 'Worship of the family deity.', 'कुलदेवता की पूजा।', 'Flowers'),
+      S('matrika', 'Where prescribed.', 'जहाँ विधान हो।', 'Flowers', 1),
+      S('ayushya', 'Prayer for the child’s health.', 'शिशु के स्वास्थ्य की प्रार्थना।', 'Mantra text'),
+      S(['Chudakarma Vidhi', 'चूड़ाकर्म विधि'], 'Ceremonial haircut by a qualified person.', 'योग्य व्यक्ति द्वारा विधिवत केश कर्तन।', 'Clean tools'),
+      S('snana', 'Cleansing after the haircut.', 'केश कर्तन के बाद स्नान।', 'Clean water'),
+      S(['Tilak', 'तिलक'], 'Auspicious mark.', 'मंगल तिलक।', 'Chandan'),
+      S('havan', 'Optional prescribed Havan.', 'वैकल्पिक विधान हवन।', 'Havan Samagri', 1),
+      S('ashirwad', 'Blessings and Prasad.', 'आशीर्वाद और प्रसाद।', 'Prasad')
+    ], 'Use a new or sterilised blade and a skilled, hygienic barber. Do not apply anything to cut or broken skin without medical advice.', 'नया या कीटाणुरहित ब्लेड और कुशल, स्वच्छ नाई रखें। कटी या घायल त्वचा पर डॉक्टर की सलाह बिना कुछ न लगाएँ।'),
+    V('karnavedh', [
+      S('sankalpa', 'Resolve for the ear-piercing ceremony.', 'कर्णवेध का संकल्प।', 'Jal'),
+      S('ganesh', 'Invocation of Ganesh.', 'गणेश का आवाहन।', 'Durva'),
+      S('kuldevta', 'Worship of the family deity.', 'कुलदेवता की पूजा।', 'Flowers'),
+      S('ayushya', 'Blessing for the child.', 'शिशु के लिए आशीर्वाद।', 'Mantra text'),
+      S(['Karnavedha Sankalpa', 'कर्णवेध संकल्प'], 'Formal declaration of the rite.', 'विधान की औपचारिक घोषणा।', 'Akshat'),
+      S(['Ear Piercing', 'कर्ण छेदन'], 'Done by a trained, hygienic professional.', 'प्रशिक्षित, स्वच्छता रखने वाले व्यक्ति द्वारा।', 'Sterile equipment'),
+      S(['Aftercare', 'बाद की देखभाल'], 'Suitable wound-care instructions.', 'घाव की देखभाल के उचित निर्देश।', 'Medical supplies'),
+      S('ashirwad', 'Blessings and Prasad.', 'आशीर्वाद और प्रसाद।', 'Prasad')
+    ], 'Piercing is a skin wound. See a doctor for swelling, pus, fever or bleeding that does not stop.', 'छेदन त्वचा का घाव है। सूजन, मवाद, बुख़ार या न रुकने वाले रक्तस्राव पर डॉक्टर को दिखाएँ।'),
+    V('vidyarambh', [
+      S('sankalpa', 'Resolve at the beginning of education.', 'विद्या आरंभ का संकल्प।', 'Jal'),
+      S('ganesh', 'Worship of Ganesh.', 'गणेश पूजा।', 'Durva'),
+      S('saraswati', 'Worship of Maa Saraswati.', 'माँ सरस्वती की पूजा।', 'White flowers'),
+      S(['Pustak Pujan', 'पुस्तक पूजन'], 'Worship of books and learning material.', 'पुस्तकों और अध्ययन सामग्री की पूजा।', 'Books'),
+      S(['Lekhani Pujan', 'लेखनी पूजन'], 'Worship of the writing instrument.', 'लेखनी की पूजा।', 'Pen'),
+      S(['Guru Vandana', 'गुरु वंदना'], 'Respect to the teacher.', 'गुरु का सम्मान।', 'Flowers'),
+      S(['Aksharabhyasa', 'अक्षराभ्यास'], 'The child writes the first letters.', 'बालक पहले अक्षर लिखता है।', 'Rice, Slate'),
+      S('path', 'Prayer for knowledge.', 'ज्ञान की प्रार्थना।', 'Mantra text'),
+      S('ashirwad', 'Blessings for learning.', 'विद्या के लिए आशीर्वाद।', 'Prasad')
+    ]),
+    V('upanayan', [
+      S('sankalpa', 'Resolve for the initiation ceremony.', 'उपनयन का संकल्प।', 'Jal'),
+      S('ganesh', 'Worship of Ganesh.', 'गणेश पूजा।', 'Durva'),
+      S('punyaha', 'Ritual purification.', 'विधिवत शुद्धि।', 'Kalash'),
+      S('matrika', 'Where prescribed.', 'जहाँ विधान हो।', 'Flowers', 1),
+      S(['Devata Pujan', 'देवता पूजन'], 'Invocation of the deities.', 'देवताओं का आवाहन।', 'Naivedya'),
+      S(['Acharya Invocation', 'आचार्य वरण'], 'Invocation of and respect for the Guru.', 'गुरु का आवाहन और सम्मान।', 'Pushpa'),
+      S(['Yajnopavita Dharana', 'यज्ञोपवीत धारण'], 'The sacred thread ceremony.', 'यज्ञोपवीत धारण का विधान।', 'Yajnopavita'),
+      S(['Mekhala Dharana', 'मेखला धारण'], 'The traditional girdle, where prescribed.', 'जहाँ विधान हो, मेखला धारण।', 'Mekhala', 1),
+      S(['Danda Dharana', 'दंड धारण'], 'The traditional staff, where prescribed.', 'जहाँ विधान हो, दंड धारण।', 'Danda', 1),
+      S(['Brahmacharya Sankalpa', 'ब्रह्मचर्य संकल्प'], 'Commitment to discipline and learning.', 'अनुशासन और अध्ययन का संकल्प।', 'Akshat'),
+      S(['Gayatri Upadesha', 'गायत्री उपदेश'], 'Initiation according to the chosen tradition.', 'चुनी हुई परंपरा के अनुसार दीक्षा।', 'Mantra text'),
+      S(['Bhikshacharana', 'भिक्षाचरण'], 'Symbolic asking of alms, where prescribed.', 'जहाँ विधान हो, प्रतीकात्मक भिक्षा।', 'Bhiksha Patra', 1),
+      S('havan', 'Prescribed Vedic offerings.', 'निर्धारित वैदिक आहुतियाँ।', 'Havan Samagri'),
+      S('ashirwad', 'Blessings of the Acharya and family.', 'आचार्य और परिवार का आशीर्वाद।', 'Prasad')
+    ], 'Who may receive it, the procedure, the inclusion of girls and women and the mantras differ by lineage and family tradition.', 'कौन ग्रहण कर सकता है, विधि, बालिकाओं और महिलाओं का सम्मिलित होना और मंत्र, कुल और परंपरा के अनुसार अलग हैं।'),
+    V('vedarambh', [
+      S('sankalpa', 'Resolve at the beginning of Vedic learning.', 'वेद अध्ययन आरंभ का संकल्प।', 'Jal'),
+      S('ganesh', 'Invocation of Ganesh.', 'गणेश का आवाहन।', 'Durva'),
+      S('saraswati', 'Worship of the goddess of knowledge.', 'विद्या की देवी की पूजा।', 'Flowers'),
+      S('guru', 'Worship of and respect for the Guru.', 'गुरु की पूजा और सम्मान।', 'Pushpa'),
+      S('veda', 'Reverence to the Vedic texts.', 'वेद ग्रंथों का आदर।', 'Veda Granth'),
+      S(['Swasti Path', 'स्वस्ति पाठ'], 'Auspicious Vedic recitation.', 'मंगल वैदिक पाठ।', 'Mantra text'),
+      S(['Veda Adhyayan', 'वेद अध्ययन'], 'Vedic recitation begins.', 'वेद पाठ का आरंभ।', 'Veda Granth'),
+      S('havan', 'Where prescribed.', 'जहाँ विधान हो।', 'Havan Samagri', 1),
+      S('dakshina', 'Offering to the teacher.', 'गुरु को अर्पण।', 'Dakshina'),
+      S('ashirwad', 'Blessings for study.', 'अध्ययन के लिए आशीर्वाद।', 'Prasad')
+    ]),
+    V('keshant', [
+      S('sankalpa', 'Resolve for this traditional rite of youth.', 'युवावस्था के इस परंपरागत विधान का संकल्प।', 'Jal'),
+      S('ganesh', 'Worship of Ganesh.', 'गणेश पूजा।', 'Durva'),
+      S('guru', 'Invocation of the teacher.', 'गुरु का आवाहन।', 'Flowers'),
+      S('kuldevta', 'Worship of the family deity.', 'कुलदेवता की पूजा।', 'Naivedya'),
+      S('ayushya', 'Prayer for health and maturity.', 'स्वास्थ्य और परिपक्वता की प्रार्थना।', 'Mantra text'),
+      S(['Keshanta Kriya', 'केशांत क्रिया'], 'Ceremonial grooming according to the tradition.', 'परंपरा के अनुसार विधिवत क्षौर।', 'Clean tools'),
+      S('snana', 'Ritual bath.', 'विधिवत स्नान।', 'Water'),
+      S('havan', 'Optional prescribed Havan.', 'वैकल्पिक विधान हवन।', 'Havan Samagri', 1),
+      S(['Dakshina', 'दक्षिणा'], 'Offering to the Acharya.', 'आचार्य को अर्पण।', 'Dakshina'),
+      S('ashirwad', 'Blessings.', 'आशीर्वाद।', 'Prasad')
+    ]),
+    V('samavartan', [
+      S('sankalpa', 'Resolve at the completion of studentship.', 'अध्ययन पूर्णता का संकल्प।', 'Jal'),
+      S('ganesh', 'Worship of Ganesh.', 'गणेश पूजा।', 'Durva'),
+      S('guru', 'Respect to the Guru.', 'गुरु का सम्मान।', 'Flowers'),
+      S('veda', 'Reverence to knowledge.', 'ज्ञान का आदर।', 'Veda Granth'),
+      S('snana', 'Ceremonial bath.', 'विधिवत समावर्तन स्नान।', 'Clean water'),
+      S(['Vastra Dharana', 'वस्त्र धारण'], 'Traditional dress.', 'परंपरागत वस्त्र।', 'New clothes'),
+      S('dakshina', 'Offering to the Acharya.', 'आचार्य को अर्पण।', 'Dakshina'),
+      S(['Ashirvachan', 'आशीर्वचन'], 'The teacher’s final instruction and blessing.', 'गुरु का अंतिम उपदेश और आशीर्वचन।', 'Mantra text'),
+      S('havan', 'Where prescribed.', 'जहाँ विधान हो।', 'Havan Samagri', 1),
+      S(['Samavartana', 'समावर्तन'], 'Formal completion of studentship.', 'विद्यार्थी जीवन का औपचारिक समापन।', 'Prasad')
+    ]),
+    V('vivah', [
+      S('ganesh', 'Invocation of Ganesh.', 'गणेश का आवाहन।', 'Durva'),
+      S('punyaha', 'Ritual purification.', 'विधिवत शुद्धि।', 'Kalash'),
+      S(['Mandap Pujan', 'मंडप पूजन'], 'Worship of the wedding Mandap.', 'विवाह मंडप की पूजा।', 'Flowers'),
+      S(['Var Pujan', 'वर पूजन'], 'Ceremonial welcome of the groom.', 'वर का विधिवत स्वागत।', 'Tilak'),
+      S(['Kanya Aagaman', 'कन्या आगमन'], 'Ceremonial arrival of the bride.', 'वधू का विधिवत आगमन।', 'Flowers'),
+      S(['Varmala', 'वरमाला'], 'Exchange of garlands.', 'वरमाला का आदान-प्रदान।', 'Garlands'),
+      S(['Kanyadaan', 'कन्यादान'], 'The traditional giving of the bride, where followed.', 'जहाँ प्रचलित हो, परंपरागत कन्यादान।', 'Jal, Akshat', 1),
+      S(['Vivaha Sankalpa', 'विवाह संकल्प'], 'Declaration of the marriage rite.', 'विवाह विधान का संकल्प।', 'Jal'),
+      S(['Panigrahan', 'पाणिग्रहण'], 'Joining of hands.', 'हाथ ग्रहण करने का विधान।', 'Pushpa'),
+      S(['Agni Sthapana', 'अग्नि स्थापना'], 'The sacred fire is established.', 'पवित्र अग्नि की स्थापना।', 'Havan Samagri'),
+      S(['Laja Homa', 'लाजा होम'], 'Offering of puffed rice.', 'खील की आहुति।', 'Laja'),
+      S(['Mangal Phera', 'मंगल फेरे'], 'Walking round the sacred fire according to the tradition.', 'परंपरा के अनुसार अग्नि की परिक्रमा।', 'Havan Samagri'),
+      S(['Saptapadi', 'सप्तपदी'], 'Seven steps and vows.', 'सात पग और वचन।', 'Rice, Flowers'),
+      S(['Sindoor Daan', 'सिंदूर दान'], 'Applying vermilion, where customary.', 'जहाँ प्रथा हो, सिंदूर दान।', 'Sindoor', 1),
+      S(['Mangalsutra', 'मंगलसूत्र'], 'The marriage symbol, where customary.', 'जहाँ प्रथा हो, मंगलसूत्र।', 'Mangalsutra', 1),
+      S('ashirwad', 'Blessings from the elders.', 'बड़ों का आशीर्वाद।', 'Akshat'),
+      S(['Vidaai', 'विदाई'], 'Ceremonial farewell.', 'विधिवत विदाई।', 'Flowers')
+    ], 'Only for adults of legal marriage age who both consent (in India, the bride at least 18 and the groom at least 21). The order and meaning of the Pheras, Saptapadi and other rites differ by region. The rite does not replace legal registration and other legal requirements.', 'केवल विवाह की क़ानूनी आयु के और दोनों की सहमति वाले वयस्कों के लिए (भारत में वधू कम से कम 18 और वर कम से कम 21 वर्ष)। फेरे, सप्तपदी और अन्य विधानों का क्रम और अर्थ क्षेत्र अनुसार अलग है। यह विधान क़ानूनी पंजीकरण और अन्य क़ानूनी आवश्यकताओं का स्थान नहीं लेता।')
+  ];
+  AS.vidhiFor = function (serviceId) { return AS.vidhis.filter(function (v) { return v.id === serviceId; })[0] || null; };
+})();
+
+;
+/* ===== special-data.js ===== */
+/* Special Anushthan: the fifteen main categories and Ganapati Seva as the sixteenth, each bookable on the same path as any Anushthan.
+   The rituals offered under each one are a choice list the admin can change.
+   Source: section 3 of the blueprint supplied on 2026-11-29. NOT verified or approved by an Acharya.
+   No mantra, programme, Samagri list, fee or temple tie-up is supplied, and no result is promised. */
+(function () {
+  'use strict';
+  var AS = window.AS, seed = AS.seed;
+  function T(en, hi) { return { en: en, hi: hi }; }
+
+  seed.categories.push({ id: 'special', group: 'jaap-anushthan', icon: 'kalash', name: T('Special Anushthan', 'विशेष अनुष्ठान'), note: T('Deity-wise Path, Jaap, Havan and Shanti rituals', 'देवता अनुसार पाठ, जाप, हवन और शांति अनुष्ठान') });
+
+  /* [id, name, name in Hindi, kinds of ritual, rituals as 'English|Hindi', caution, caution in Hindi] */
+  var DATA = [
+    ['durga', 'Durga Saptashati and Chandi Anushthan', 'दुर्गा सप्तशती और चंडी अनुष्ठान', ['paath', 'havan', 'combined', 'custom'],
+      ['Complete Saptashati Path|संपूर्ण सप्तशती पाठ', 'Sampurna Chandi Path|संपूर्ण चंडी पाठ', 'Navchandi Yagya|नवचंडी यज्ञ', 'Shatchandi Anushthan|शतचंडी अनुष्ठान', 'Sahasra Chandi|सहस्र चंडी', 'Devi Kavach|देवी कवच', 'Argala Stotra|अर्गला स्तोत्र', 'Keelak Stotra|कीलक स्तोत्र', 'Devi Suktam|देवी सूक्तम्', 'Chandi Havan|चंडी हवन', 'Navratri Special Puja|नवरात्रि विशेष पूजा', 'Durga Ashtami Puja|दुर्गा अष्टमी पूजा', 'Kanya Pujan|कन्या पूजन'],
+      'Kanya Pujan only with the consent of each girl’s parents or guardians, who stay with her, and with care for her dignity, safety and food allergies. Very large rituals need an authorised team.', 'कन्या पूजन केवल हर बालिका के माता-पिता या अभिभावक की सहमति और उनकी उपस्थिति में, उसकी गरिमा, सुरक्षा और खाद्य एलर्जी का ध्यान रखकर। बहुत बड़े अनुष्ठान के लिए अधिकृत दल आवश्यक है।'],
+    ['rudra', 'Rudra and Shiva Anushthan', 'रुद्र और शिव अनुष्ठान', ['pooja', 'paath', 'havan', 'combined', 'custom'],
+      ['Rudrabhishek|रुद्राभिषेक', 'Ekadasha Rudra|एकादश रुद्र', 'Laghu Rudra|लघु रुद्र', 'Maharudra|महारुद्र', 'Ati Rudra|अतिरुद्र', 'Namakam-Chamakam Path|नमकम्-चमकम् पाठ', 'Rudra Sukta|रुद्र सूक्त', 'Panchamrit Abhishek|पंचामृत अभिषेक', 'Parthiv Shivling Puja|पार्थिव शिवलिंग पूजा', 'Rudra Havan|रुद्र हवन', 'Maha Shivratri Anushthan|महाशिवरात्रि अनुष्ठान'], '', ''],
+    ['hanuman', 'Hanuman Puja and Path', 'हनुमान पूजा और पाठ', ['pooja', 'paath', 'combined', 'custom'],
+      ['Hanuman Puja|हनुमान पूजा', 'Hanuman Chalisa|हनुमान चालीसा', '11 Hanuman Chalisa|11 हनुमान चालीसा', '108 Hanuman Chalisa|108 हनुमान चालीसा', 'Sundarkand Path|सुंदरकांड पाठ', 'Akhand Ramayan|अखंड रामायण', 'Bajrang Baan Path|बजरंग बाण पाठ', 'Hanuman Ashtak|हनुमान अष्टक', 'Panchmukhi Hanuman Puja|पंचमुखी हनुमान पूजा', 'Hanuman Jayanti Anushthan|हनुमान जयंती अनुष्ठान', 'Ram Naam Sankirtan|राम नाम संकीर्तन'], '', ''],
+    ['bhairav', 'Bhairav Anushthan', 'भैरव अनुष्ठान', ['pooja', 'paath', 'havan', 'combined'],
+      ['Kal Bhairav Puja|काल भैरव पूजा', 'Bhairav Ashtami Puja|भैरव अष्टमी पूजा', 'Kal Bhairav Ashtakam|काल भैरव अष्टकम्', 'Bhairav Kavach|भैरव कवच', 'Batuk Bhairav Puja|बटुक भैरव पूजा', 'Bhairav Havan|भैरव हवन', 'Bhairav Archana|भैरव अर्चना', 'Bhairav Jayanti|भैरव जयंती', 'Kshetrapal Bhairav Puja|क्षेत्रपाल भैरव पूजा'],
+      'Offerings and practices differ widely. Only practices approved by the chosen temple or Acharya, and permitted by law, are arranged.', 'भोग और पद्धतियाँ बहुत भिन्न हैं। केवल चुने हुए मंदिर या आचार्य द्वारा स्वीकृत और क़ानून अनुसार अनुमत पद्धति की व्यवस्था होगी।'],
+    ['datta', 'Dattatreya Puja and Guru Anushthan', 'दत्तात्रेय पूजा और गुरु अनुष्ठान', ['pooja', 'paath', 'havan', 'combined'],
+      ['Dattatreya Puja|दत्तात्रेय पूजा', 'Guru Charitra Parayan|गुरु चरित्र पारायण', 'Guru Charitra Saptah|गुरु चरित्र सप्ताह', 'Dattatreya Sahasranama|दत्तात्रेय सहस्रनाम', 'Dattatreya Ashtottara|दत्तात्रेय अष्टोत्तर', 'Datta Jayanti|दत्त जयंती', 'Guru Paduka Puja|गुरु पादुका पूजा', 'Datta Havan|दत्त हवन', 'Avadhuta Gita Parayan|अवधूत गीता पारायण', 'Shripad Shri Vallabh Charitra Path|श्रीपाद श्रीवल्लभ चरित्र पाठ', 'Narasimha Saraswati Charitra Path|नृसिंह सरस्वती चरित्र पाठ'], '', ''],
+    ['sarp', 'Sarp Dosha and Naga Shanti', 'सर्प दोष और नाग शांति', ['pooja', 'havan', 'combined', 'custom'],
+      ['Nag Devata Puja|नाग देवता पूजा', 'Nag Panchami|नाग पंचमी', 'Kaal Sarp Dosha Shanti|काल सर्प दोष शांति', 'Ananta Padmanabha Puja|अनंत पद्मनाभ पूजा', 'Ashlesha Bali|आश्लेषा बलि', 'Sarpa Samskara|सर्प संस्कार', 'Rahu-Ketu Shanti|राहु-केतु शांति', 'Naga Pratishtha|नाग प्रतिष्ठा', 'Subrahmanya Puja|सुब्रह्मण्य पूजा', 'Sarpa Sukta Path|सर्प सूक्त पाठ', 'Naga Havan|नाग हवन'],
+      'Astrological Sarp Dosha, Kaal Sarp Yoga and traditional serpent-deity worship are different things. No planetary position guarantees misfortune and no ritual is compulsory. No living snake or other animal is used or harmed.', 'ज्योतिष का सर्प दोष, काल सर्प योग और परंपरागत नाग देवता पूजा अलग-अलग हैं। कोई ग्रह स्थिति अनिष्ट निश्चित नहीं करती और कोई अनुष्ठान अनिवार्य नहीं है। किसी जीवित सर्प या अन्य जीव का उपयोग या उसे हानि नहीं।'],
+    ['narasimha', 'Narasimha Puja and Anushthan', 'नृसिंह पूजा और अनुष्ठान', ['pooja', 'paath', 'havan', 'combined'],
+      ['Lakshmi Narasimha Puja|लक्ष्मी नृसिंह पूजा', 'Narasimha Kavach|नृसिंह कवच', 'Narasimha Sahasranama|नृसिंह सहस्रनाम', 'Narasimha Ashtottara|नृसिंह अष्टोत्तर', 'Narasimha Jayanti|नृसिंह जयंती', 'Narasimha Havan|नृसिंह हवन', 'Sudarshana-Narasimha Puja|सुदर्शन-नृसिंह पूजा', 'Prahlad Charitra|प्रह्लाद चरित्र', 'Narasimha Stotra|नृसिंह स्तोत्र', 'Lakshmi Narasimha Anushthan|लक्ष्मी नृसिंह अनुष्ठान'], '', ''],
+    ['lakshmi', 'Lakshmi Puja and Anushthan', 'लक्ष्मी पूजा और अनुष्ठान', ['pooja', 'paath', 'havan', 'combined'],
+      ['Mahalaxmi Puja|महालक्ष्मी पूजा', 'Lakshmi Ashtottara|लक्ष्मी अष्टोत्तर', 'Lakshmi Sahasranama|लक्ष्मी सहस्रनाम', 'Shri Sukta|श्री सूक्त', 'Kanakadhara Stotra|कनकधारा स्तोत्र', 'Lakshmi Narayana Puja|लक्ष्मी नारायण पूजा', 'Ashtalakshmi Puja|अष्टलक्ष्मी पूजा', 'Diwali Lakshmi Puja|दीपावली लक्ष्मी पूजा', 'Varalakshmi Vrat|वरलक्ष्मी व्रत', 'Lakshmi Havan|लक्ष्मी हवन', 'Kubera Lakshmi Puja|कुबेर लक्ष्मी पूजा', 'Dhanteras Puja|धनतेरस पूजा'], '', ''],
+    ['mrityunjaya', 'Maha Mrityunjaya Jaap Anushthan', 'महामृत्युंजय जाप अनुष्ठान', ['jaap', 'havan', 'combined', 'custom'],
+      ['Maha Mrityunjaya Jaap|महामृत्युंजय जाप', '108 Jaap|108 जाप', '1,251 Jaap|1,251 जाप', '11,000 Jaap|11,000 जाप', '21,000 Jaap|21,000 जाप', '51,000 Jaap|51,000 जाप', '1,25,000 Jaap|1,25,000 जाप', 'Maha Mrityunjaya Havan|महामृत्युंजय हवन', 'Rudrabhishek with Jaap|जाप सहित रुद्राभिषेक', 'Complete Maha Mrityunjaya Anushthan|संपूर्ण महामृत्युंजय अनुष्ठान'],
+      'This is a devotional prayer service. It does not cure illness and never replaces medical treatment. For a Jaap, also choose the count at the Jaap step; counts and days are confirmed by your Acharya.', 'यह भक्ति-प्रार्थना सेवा है। इससे रोग ठीक होने का दावा नहीं और यह इलाज का विकल्प कभी नहीं। जाप के लिए जाप चरण में संख्या भी चुनें; संख्या और दिन आचार्य तय करते हैं।'],
+    ['vishnu', 'Vishnu Puja and Anushthan', 'विष्णु पूजा और अनुष्ठान', ['pooja', 'paath', 'havan', 'katha', 'combined'],
+      ['Vishnu Puja|विष्णु पूजा', 'Vishnu Sahasranama|विष्णु सहस्रनाम', 'Purusha Sukta|पुरुष सूक्त', 'Narayana Sukta|नारायण सूक्त', 'Satyanarayan Katha|सत्यनारायण कथा', 'Lakshmi Narayana Puja|लक्ष्मी नारायण पूजा', 'Vishnu Havan|विष्णु हवन', 'Ekadashi Puja|एकादशी पूजा', 'Vishnu Yagya|विष्णु यज्ञ', 'Bhagavad Gita Parayan|भगवद्गीता पारायण', 'Vishnu Naam Sankirtan|विष्णु नाम संकीर्तन', 'Purushottam Maas Anushthan|पुरुषोत्तम मास अनुष्ठान'], '', ''],
+    ['ramraksha', 'Ram Raksha and Ram Naam Anushthan', 'राम रक्षा और राम नाम अनुष्ठान', ['pooja', 'paath', 'jaap', 'combined'],
+      ['Ram Raksha Stotra|राम रक्षा स्तोत्र', '11 Ram Raksha Path|11 राम रक्षा पाठ', '108 Ram Raksha Path|108 राम रक्षा पाठ', 'Ram Naam Jaap|राम नाम जाप', 'Shri Ram Puja|श्री राम पूजा', 'Ram Darbar Puja|राम दरबार पूजा', 'Ram Havan|राम हवन', 'Ram Navami Anushthan|राम नवमी अनुष्ठान', 'Ramcharitmanas Path|रामचरितमानस पाठ', 'Hanuman-Ram Puja|हनुमान-राम पूजा'], '', ''],
+    ['sudarshan', 'Sudarshan Puja and Havan', 'सुदर्शन पूजा और हवन', ['pooja', 'jaap', 'havan', 'combined'],
+      ['Sudarshan Puja|सुदर्शन पूजा', 'Sudarshan Homa|सुदर्शन होम', 'Sudarshan Ashtottara|सुदर्शन अष्टोत्तर', 'Sudarshan Sahasranama|सुदर्शन सहस्रनाम', 'Sudarshan Kavach|सुदर्शन कवच', 'Approved Sudarshan Mantra Jaap|स्वीकृत सुदर्शन मंत्र जाप', 'Lakshmi Narayana Sudarshan Puja|लक्ष्मी नारायण सुदर्शन पूजा', 'Sudarshan-Narasimha Homa|सुदर्शन-नृसिंह होम', 'Chakra Puja|चक्र पूजा', 'Special Sudarshan Anushthan|विशेष सुदर्शन अनुष्ठान'],
+      'Restricted Tantric or lineage-specific practices are not offered or taught here.', 'प्रतिबंधित तांत्रिक या परंपरा-विशेष साधनाएँ यहाँ न दी जाती हैं न सिखाई जाती हैं।'],
+    ['ganapati', 'Ganapati Puja and Anushthan', 'गणपति पूजा और अनुष्ठान', ['pooja', 'paath', 'havan', 'combined'],
+      ['Ganesh Puja|गणेश पूजा', 'Ganesh Atharvashirsha|गणपति अथर्वशीर्ष', 'Sankashti Chaturthi Puja|संकष्टी चतुर्थी पूजा', 'Ganesh Sahasranama|गणेश सहस्रनाम', 'Ganesh Havan|गणेश हवन', 'Siddhivinayak Puja|सिद्धिविनायक पूजा', 'Ganesh Chaturthi Anushthan|गणेश चतुर्थी अनुष्ठान', 'Durva Archana|दूर्वा अर्चना'], '', ''],
+    ['navagraha', 'Navagraha Shanti', 'नवग्रह शांति', ['pooja', 'jaap', 'havan', 'combined'],
+      ['Navagraha Puja|नवग्रह पूजा', 'Navagraha Shanti Havan|नवग्रह शांति हवन', 'Surya Shanti|सूर्य शांति', 'Chandra Shanti|चंद्र शांति', 'Mangal Shanti|मंगल शांति', 'Budha Shanti|बुध शांति', 'Guru Shanti|गुरु शांति', 'Shukra Shanti|शुक्र शांति', 'Shani Shanti|शनि शांति', 'Rahu Shanti|राहु शांति', 'Ketu Shanti|केतु शांति'],
+      'No planetary position guarantees misfortune and no Shanti ritual is compulsory. This is not astrological, financial or medical advice.', 'कोई ग्रह स्थिति अनिष्ट निश्चित नहीं करती और कोई शांति अनुष्ठान अनिवार्य नहीं है। यह ज्योतिष, वित्त या चिकित्सा सलाह नहीं है।'],
+    ['satyanarayan', 'Satyanarayan Puja and Katha', 'सत्यनारायण पूजा और कथा', ['pooja', 'katha', 'combined'],
+      ['Satyanarayan Puja|सत्यनारायण पूजा', 'Satyanarayan Katha|सत्यनारायण कथा', 'Satyanarayan Vrat|सत्यनारायण व्रत', 'Purnima Puja|पूर्णिमा पूजा', 'Griha Pravesh Satyanarayan|गृह प्रवेश सत्यनारायण', 'Family Satyanarayan Anushthan|पारिवारिक सत्यनारायण अनुष्ठान'], '', ''],
+    /* the sixteenth, from the Ganapati blueprint. Left out on purpose: Uchchhishta Ganapati (the blueprint keeps
+       restricted practice apart from public booking) and the pilgrimage items (no pilgrimage planner yet). */
+    ['ganapatiseva', 'Ganapati Seva: Special Puja and Anushthan', 'गणपति सेवा: विशेष पूजा और अनुष्ठान', ['pooja', 'paath', 'jaap', 'havan', 'combined'],
+      ['Ganesh Puja|गणेश पूजा', 'Panchopachara Puja|पंचोपचार पूजा', 'Shodashopachara Puja|षोडशोपचार पूजा', 'Ganesh Archana|गणेश अर्चना', 'Ganesh Aarti|गणेश आरती', 'Durva Archana|दूर्वा अर्चना', 'Modak Naivedya|मोदक नैवेद्य', 'Ganesh Havan|गणेश हवन', 'Family Ganesh Puja|पारिवारिक गणेश पूजा', 'Office Ganesh Puja|कार्यालय गणेश पूजा', 'New Venture Puja|नए कार्य की पूजा', 'Griha Pravesh Ganesh Puja|गृह प्रवेश गणेश पूजा',
+        'Single Atharvashirsha Path|एक अथर्वशीर्ष पाठ', '11 Atharvashirsha Path|11 अथर्वशीर्ष पाठ', '21 Atharvashirsha Path|21 अथर्वशीर्ष पाठ', '51 Atharvashirsha Path|51 अथर्वशीर्ष पाठ', '108 Atharvashirsha Path|108 अथर्वशीर्ष पाठ', 'Atharvashirsha Havan|अथर्वशीर्ष हवन', 'Monthly Atharvashirsha|मासिक अथर्वशीर्ष', 'Festival Atharvashirsha|पर्व अथर्वशीर्ष',
+        '108 Ganesh Jaap|108 गणेश जाप', '1,008 Ganesh Jaap|1,008 गणेश जाप', '5,000 Ganesh Jaap|5,000 गणेश जाप', '11,000 Ganesh Jaap|11,000 गणेश जाप', '21,000 Ganesh Jaap|21,000 गणेश जाप', '51,000 Ganesh Jaap|51,000 गणेश जाप', '1,25,000 Ganesh Jaap|1,25,000 गणेश जाप',
+        'Sankashti Chaturthi|संकष्टी चतुर्थी', 'Angarki Sankashti|अंगारकी संकष्टी', 'Vinayaka Chaturthi|विनायक चतुर्थी', 'Ganesh Chaturthi|गणेश चतुर्थी', 'Ganesh Jayanti|गणेश जयंती', 'Ganesh Visarjan|गणेश विसर्जन', 'Monthly Chaturthi|मासिक चतुर्थी',
+        'Siddhivinayak Puja|सिद्धिविनायक पूजा', 'Mahaganapati Puja|महागणपति पूजा', 'Vakratunda Puja|वक्रतुण्ड पूजा', 'Ekadanta Puja|एकदंत पूजा', 'Heramba Ganapati Puja|हेरम्ब गणपति पूजा', 'Riddhi Siddhi Ganapati Puja|रिद्धि सिद्धि गणपति पूजा', 'Haridra Ganapati Puja|हरिद्रा गणपति पूजा',
+        'Ganesh Sahasranama|गणेश सहस्रनाम', 'Ganesh Ashtottara|गणेश अष्टोत्तर', 'Sankat Nashan Ganesh Stotra|संकटनाशन गणेश स्तोत्र', 'Ganesh Chalisa|गणेश चालीसा', 'Ganesh Purana Parayan|गणेश पुराण पारायण', 'Mudgala Purana Parayan|मुद्गल पुराण पारायण'],
+      'Restricted Tantric forms are not offered. Pran Pratishtha is only by a qualified practitioner with an approved procedure; initiation needs for a mantra are respected. Immersion follows local and environmental rules, and fire safety applies to every Havan.', 'प्रतिबंधित तांत्रिक रूप नहीं दिए जाते। प्राण प्रतिष्ठा केवल योग्य साधक द्वारा स्वीकृत विधि से; मंत्र की दीक्षा संबंधी आवश्यकता का सम्मान होता है। विसर्जन स्थानीय और पर्यावरण नियमों के अनुसार, और हर हवन में अग्नि सुरक्षा।']
+  ];
+
+  var rites = [];
+  AS.specialCautions = {};
+  seed.specials = DATA.map(function (x) {
+    var id = x[0] + '-special';
+    if (x[5]) AS.specialCautions[id] = T(x[5], x[6]);
+    x[4].forEach(function (line, i) { var p = line.split('|'); rites.push({ id: x[0] + '_' + (i + 1), parent: id, en: p[0], hi: p[1] }); });
+    return { id: id, category: 'special', name: T(x[1], x[2]), ritualModes: x[3], modes: ['online', 'home', 'temple', 'other'],
+      about: T((x[5] ? x[5] + ' ' : '') + 'Choose the ritual you wish at booking. No result is promised.', (x[6] ? x[6] + ' ' : '') + 'बुकिंग में अपना इच्छित अनुष्ठान चुनें। किसी फल का वादा नहीं है।') };
+  });
+  seed.specialRites = rites;
+  seed.services = seed.services.concat(seed.specials);
+  seed.specials.forEach(function (s) {
+    /* one lead priest is required; more can be asked for, since several of these rituals use a team */
+    seed.teams[s.id] = [{ role: 'main_priest', min: 1, max: 1, mandatory: true, perPerformer: false }, { role: 'support_pandit', min: 0, max: 10, mandatory: false, perPerformer: false }];
+    /* so the practice booking can be followed to the end; both people are invented */
+    seed.professionals.forEach(function (p) {
+      if (p.id === 'demo_priest_one' || p.id === 'demo_pandit_four') p.competencies.push({ service: s.id, role: 'main_priest', approvedBy: 'DEMO', validUntil: '', restricted: false });
+    });
+  });
+  /* only the invented demo temple lists them: no real temple is said to offer these services */
+  seed.temples.filter(function (x) { return x.id === 't1'; }).forEach(function (x) {
+    seed.specials.forEach(function (s) { x.sevas.push({ service: s.id, charge: 0, leadDays: 3 }); });
+  });
+  seed.wiki.push({ id: 'special-anushthan', title: T('Special Anushthan: choosing and booking', 'विशेष अनुष्ठान: चयन और बुकिंग'),
+    summary: T('Sixteen categories and how to book one.', 'सोलह श्रेणियाँ और बुकिंग का तरीका।'),
+    body: [
+      T('Choose a category, then the ritual you wish. Booking then follows the same steps as any Anushthan: mode, language, place, date, ritual, Jaap where it applies, Samagri, priest team, stay and travel.', 'श्रेणी चुनें, फिर इच्छित अनुष्ठान। आगे बुकिंग किसी भी अनुष्ठान जैसी है: माध्यम, भाषा, स्थान, तारीख़, अनुष्ठान, जहाँ लागू हो जाप, सामग्री, पंडित दल, ठहरना और यात्रा।'),
+      T('A listed ritual is not a promise that a priest, temple or date is available. Each service is confirmed separately.', 'सूची में अनुष्ठान होने का अर्थ यह नहीं कि पुजारी, मंदिर या तारीख़ उपलब्ध है। हर सेवा की पुष्टि अलग होती है।'),
+      T('No ritual is compulsory, and none promises a spiritual, health, money, legal or other result. It never replaces medical, legal or financial help. Very large or restricted rituals need an authorised team and review.', 'कोई अनुष्ठान अनिवार्य नहीं है और कोई आध्यात्मिक, स्वास्थ्य, धन, क़ानूनी या अन्य फल का वादा नहीं करता। यह चिकित्सा, क़ानूनी या वित्तीय सहायता का विकल्प कभी नहीं। बहुत बड़े या प्रतिबंधित अनुष्ठान के लिए अधिकृत दल और जाँच आवश्यक है।')
+    ], links: ['how-booking-works', 'booking-confirmation'], services: seed.specials.map(function (s) { return s.id; }), sources: '', status: 'draft', reviewer: '', reviewedOn: '', active: true });
 })();
 
 ;
@@ -1191,7 +1602,7 @@
   var OPS = ['eq', 'neq', 'in', 'notin', 'gt', 'lt', 'empty', 'notempty'];
   var EFFECTS = ['show', 'hide', 'require'];
   var STAGES = 12; /* stages that have a working form in this version */
-  var FORMAT = 9;
+  var FORMAT = 13;
   var SCALES = ['fixed', 'per_day', 'per_performer', 'per_participant', 'per_block'];
   var SPECIAL = ['service', 'mantra', 'paath', 'temple']; /* answer types whose choices come from their own library */
   var SPECIAL_ID = { service: 'service', mantra: 'mantra', paath: 'paath_text', temple: 'temple' };
@@ -1223,7 +1634,7 @@
     return {
       modes: list('Booking modes', 'बुकिंग माध्यम', [opt('online', 'Online', 'ऑनलाइन'), opt('home', 'At home', 'घर पर'), opt('temple', 'At a temple', 'मंदिर में'), opt('other', 'Other venue', 'अन्य स्थान')]),
       ritual_types: list('Nature of Pooja', 'पूजा की प्रकृति', [opt('satvik', 'Satvik', 'सात्विक'), opt('rajasik', 'Rajasik', 'राजसिक'), opt('tantrik', 'Tantrik / Tantrikokta', 'तांत्रिक / तंत्रोक्त')]),
-      ritual_modes: list('Ritual modes', 'अनुष्ठान का प्रकार', [opt('pooja', 'Pooja', 'पूजा'), opt('paath', 'Paath', 'पाठ'), opt('jaap', 'Jaap', 'जाप'), opt('havan', 'Havan', 'हवन'), opt('yagya', 'Yagya', 'यज्ञ'), opt('katha', 'Katha', 'कथा'), opt('combined', 'Combined Anushthan', 'संयुक्त अनुष्ठान'), opt('custom', 'Customised Anushthan', 'विशेष अनुष्ठान')]),
+      ritual_modes: list('Ritual modes', 'अनुष्ठान का प्रकार', [opt('pooja', 'Pooja', 'पूजा'), opt('vidhan', 'Vidhan (prescribed rite)', 'विधान'), opt('paath', 'Paath', 'पाठ'), opt('jaap', 'Jaap', 'जाप'), opt('havan', 'Havan', 'हवन'), opt('yagya', 'Yagya', 'यज्ञ'), opt('katha', 'Katha', 'कथा'), opt('combined', 'Combined Anushthan', 'संयुक्त अनुष्ठान'), opt('custom', 'Customised Anushthan', 'विशेष अनुष्ठान')]),
       languages_people: list('Languages for people', 'लोगों की भाषाएँ', people),
       languages_mantra: list('Mantra and Paath languages', 'मंत्र और पाठ की भाषाएँ', mantra),
       video: list('Video platforms', 'वीडियो माध्यम', [opt('meet', 'Google Meet', 'गूगल मीट'), opt('zoom', 'Zoom', 'ज़ूम'), opt('whatsapp', 'WhatsApp video', 'व्हाट्सऐप वीडियो'), opt('no_preference', 'No preference', 'कोई वरीयता नहीं')]),
@@ -1261,6 +1672,7 @@
       service_tiers: list('Packages', 'पैकेज', [opt('basic', 'Basic', 'बेसिक'), opt('premium', 'Premium', 'प्रीमियम')]),
       grades: list('Priest and Acharya grades', 'पुजारी और आचार्य श्रेणी', [opt('aaa', 'AAA', 'AAA'), opt('aa', 'AA', 'AA'), opt('a', 'A', 'A')]),
       id_types: list('Identity proof types', 'पहचान प्रमाण के प्रकार', [opt('aadhaar', 'Aadhaar (masked copy)', 'आधार (मास्क की हुई प्रति)'), opt('pan', 'PAN card', 'पैन कार्ड'), opt('passport', 'Passport', 'पासपोर्ट'), opt('voter', 'Voter ID', 'मतदाता पहचान पत्र'), opt('driving', 'Driving licence', 'ड्राइविंग लाइसेंस'), opt('later', 'I will give it later', 'बाद में दूँगा/दूँगी')]),
+      special_rites: list('Special Anushthan rituals', 'विशेष अनुष्ठान के विधान', AS.seed.specialRites.map(function (x) { return opt(x.id, x.en, x.hi, { parent: x.parent }); }), { parentServices: true }),
       team_methods: list('Ways to choose a team', 'दल चुनने के तरीके', [opt('choose', 'I will choose the people', 'व्यक्ति मैं चुनूँगा/चुनूँगी'), opt('any', 'Any available verified person', 'कोई भी उपलब्ध सत्यापित व्यक्ति'), opt('recommend', 'Recommend suitable people', 'उपयुक्त व्यक्ति सुझाएँ'), opt('senior', 'I want a senior Acharya', 'मुझे वरिष्ठ आचार्य चाहिए'), opt('full_team', 'Arrange the complete team', 'पूरा दल तय करें')])
     };
   }
@@ -1275,6 +1687,10 @@
     var fields = [
       field('service', 1, 'service', 'Service', 'सेवा', { required: true, locked: true }),
       field('package_tier', 1, 'single', 'Choose the package', 'पैकेज चुनें', { list: 'service_tiers' }),
+      field('marriage_age_ack', 1, 'yesno', 'Are both bride and groom of legal marriage age and consenting?', 'क्या वधू और वर दोनों विवाह की क़ानूनी आयु के हैं और सहमत हैं?', { mustBeYes: true, help: T('In India the bride must be at least 18 and the groom at least 21. A Vivah is not booked otherwise.', 'भारत में वधू कम से कम 18 और वर कम से कम 21 वर्ष का होना चाहिए। अन्यथा विवाह बुक नहीं होता।') }),
+      field('mahavidya_ack', 1, 'yesno', 'Do you understand that this is devotional worship, not Tantric Diksha or initiation-based Sadhana?', 'क्या आप समझते हैं कि यह भक्ति-उपासना है, तांत्रिक दीक्षा या दीक्षा-आधारित साधना नहीं?', { mustBeYes: true, help: T('Initiation and restricted practices are not booked or taught through this app.', 'दीक्षा और प्रतिबंधित साधनाएँ इस ऐप से न बुक होती हैं न सिखाई जाती हैं।') }),
+      field('special_rite', 1, 'single', 'Which ritual do you wish?', 'आप कौन सा अनुष्ठान चाहते हैं?', { list: 'special_rites', dependsOn: 'service', help: T('The list depends on the category you chose. Ritual names are shown in English and Hindi.', 'सूची चुनी हुई श्रेणी पर निर्भर है। अनुष्ठानों के नाम अंग्रेज़ी और हिंदी में हैं।') }),
+      field('special_ack', 1, 'yesno', 'Do you understand that no result is promised, no ritual is compulsory, and it does not replace medical, legal or financial help?', 'क्या आप समझते हैं कि किसी फल का वादा नहीं है, कोई अनुष्ठान अनिवार्य नहीं है, और यह चिकित्सा, क़ानूनी या वित्तीय सहायता का विकल्प नहीं है?', { mustBeYes: true }),
       field('purpose', 1, 'text', 'Purpose of the Pooja (optional)', 'पूजा का प्रयोजन (वैकल्पिक)', { maxLength: 150, sensitive: true }),
       field('mode', 2, 'single', 'How should it be performed?', 'अनुष्ठान किस माध्यम से हो?', { required: true, locked: true, list: 'modes', filterBy: 'modes' }),
       field('video_platform', 2, 'single', 'Preferred video platform', 'पसंदीदा वीडियो माध्यम', { list: 'video' }),
@@ -1388,6 +1804,9 @@
     }
     function show(ids) { return ids.map(function (i) { return ['show', i]; }); }
     return [
+      c('vivah_age', 'Marriage age for Vivah', 'विवाह हेतु आयु', 'service', 'eq', 'vivah-sanskar', show(['marriage_age_ack']).concat([['require', 'marriage_age_ack']])),
+      c('mahavidya_public', 'Mahavidya: devotional worship only', 'महाविद्या: केवल भक्ति-उपासना', 'category', 'eq', 'mahavidya', show(['mahavidya_ack']).concat([['require', 'mahavidya_ack']])),
+      c('special_fields', 'Special Anushthan: ritual and understanding', 'विशेष अनुष्ठान: विधान और सहमति', 'category', 'eq', 'special', show(['special_rite', 'special_ack']).concat([['require', 'special_rite'], ['require', 'special_ack']])),
       c('id_own', 'Name on the identity proof', 'पहचान पत्र पर नाम', 'booker_id', 'in', ['aadhaar', 'pan', 'passport', 'voter', 'driving'], show(['booker_id_own'])),
       c('online_fields', 'Online details', 'ऑनलाइन विवरण', 'mode', 'eq', 'online', show(['video_platform', 'time_zone'])),
       c('home_fields', 'Home details', 'घर का विवरण', 'mode', 'eq', 'home', show(['access_notes', 'travel_note'])),
@@ -1436,7 +1855,7 @@
   /* Settings saved by an earlier version get the new parts added. Nothing the admin made is removed.
      An admin-made list or field whose key is now used by the app is renamed with "_custom". */
   function upgrade(c) {
-    if (!c || [1, 2, 3, 4, 5, 6, 7, 8].indexOf(c.format) < 0 || !c.lists || !Array.isArray(c.fields) || !Array.isArray(c.conditions) || !Array.isArray(c.services)) return c;
+    if (!c || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].indexOf(c.format) < 0 || !c.lists || !Array.isArray(c.fields) || !Array.isArray(c.conditions) || !Array.isArray(c.services)) return c;
     var base = seed();
     Object.keys(base.lists).forEach(function (k) {
       if (own(c.lists, k) && !c.lists[k].system) {
@@ -1504,11 +1923,21 @@
       var from = base.professionals.filter(function (x) { return x.id === p.id && p.status === 'demo'; })[0];
       p.grade = from ? from.grade : ''; p.gradeBasis = from ? from.gradeBasis : ''; p.gradedBy = from ? from.gradedBy : ''; p.gradedOn = '';
     });
+    /* format 13: the owner removed Antyeshti Sanskaar. In settings saved earlier it is switched off, not
+       erased, so earlier bookings keep its name. The built-in wording that counted sixteen is replaced,
+       unless the admin had rewritten it. */
+    c.services.forEach(function (s) { if (s.id === 'antyeshti-sanskar') s.active = false; });
+    c.categories.forEach(function (x) {
+      if (x.id === 'sanskar' && x.note && x.note.en === 'The sixteen sanskaras of life') x.note = base.categories.filter(function (y) { return y.id === 'sanskar'; })[0].note;
+    });
+    c.wiki = c.wiki.map(function (w) {
+      return w.id === 'shodash-sanskar' && w.title && w.title.en === 'Shodash Sanskaar: the sixteen sanskaras' ? base.wiki.filter(function (y) { return y.id === w.id; })[0] : w;
+    });
     c.format = FORMAT;
     return c;
   }
 
-  var RITUAL_MODES_BY_CATEGORY = { pooja: ['pooja'], paath: ['paath'], jaap: ['jaap'], anushthan: ['combined', 'custom'], havan: ['havan', 'yagya'], seva: ['pooja'], katha: ['katha'] };
+  var RITUAL_MODES_BY_CATEGORY = { mahavidya: ['pooja', 'combined'], sanskar: ['pooja', 'vidhan'], pooja: ['pooja'], paath: ['paath'], jaap: ['jaap'], anushthan: ['combined', 'custom'], havan: ['havan', 'yagya'], seva: ['pooja'], katha: ['katha'] };
   function seed() {
     var s = AS.seed;
     var switches = {};
@@ -1518,7 +1947,7 @@
       categories: s.categories.map(function (c) { return { id: c.id, group: c.group, icon: c.icon, name: c.name, note: c.note, active: true }; }),
       services: s.services.map(function (x) {
         /* Tantrik is offered by no service until the admin enables it for a service */
-        return { id: x.id, category: x.category, name: x.name, about: x.about, modes: x.modes, ritualModes: RITUAL_MODES_BY_CATEGORY[x.category], ritualTypes: ['satvik', 'rajasik'], active: true,
+        return { id: x.id, category: x.category, name: x.name, about: x.about, modes: x.modes, ritualModes: x.ritualModes || RITUAL_MODES_BY_CATEGORY[x.category], ritualTypes: ['satvik', 'rajasik'], active: true,
           samagri: (own(s.samagri, x.id) && s.samagri[x.id]) || [], ritual: (own(s.rituals, x.id) && s.rituals[x.id]) || emptyRitual(), team: (own(s.teams, x.id) && s.teams[x.id]) || [],
           schedule: (own(s.schedules, x.id) && s.schedules[x.id]) || [], totalMinutes: 0, scheduleSample: own(s.schedules, x.id), premium: premiumFor(s, x.id) };
       }),
@@ -1687,6 +2116,10 @@
         ids(l.options, 'list ' + k);
         l.options.forEach(function (o) { label(o.label, k + ' / ' + o.id); });
         if (l.parentList && !own(c.lists, l.parentList)) err('chk_missing_list', 'list ' + k);
+        if (l.parentServices) {
+          var services = (c.services || []).map(function (s) { return s.id; });
+          l.options.forEach(function (o) { if (services.indexOf(o.parent) < 0) err('chk_no_parent', k + ' / ' + o.id); });
+        }
         if (l.parentList && own(c.lists, l.parentList)) {
           var parents = c.lists[l.parentList].options.map(function (o) { return o.id; });
           l.options.forEach(function (o) { if (parents.indexOf(o.parent) < 0) err('chk_no_parent', k + ' / ' + o.id); });
@@ -2305,7 +2738,7 @@
       seen.push(id);
       if (!en) { problems.push({ row: line, key: 'chk_no_english' }); return; }
       if (en.length > 120 || hi.length > 120) { problems.push({ row: line, key: 'err_long' }); return; }
-      if (listObj.parentList && parentIds.indexOf(parent) < 0) { problems.push({ row: line, key: 'chk_no_parent' }); return; }
+      if ((listObj.parentList || listObj.parentServices) && parentIds.indexOf(parent) < 0) { problems.push({ row: line, key: 'chk_no_parent' }); return; }
       var o = byId(out, id), number = null;
       if (listObj.numeric && id !== 'custom') {
         var given = (r[5] || '').trim();
@@ -2324,7 +2757,7 @@
         if (v) label[x[0]] = v.slice(0, 120); else delete label[x[0]];
       });
       o.label = label; o.active = active;
-      if (listObj.parentList) o.parent = parent;
+      if (listObj.parentList || listObj.parentServices) o.parent = parent;
     });
     return problems.length ? { ok: false, problems: problems } : { ok: true, options: out, added: added, updated: updated };
   };

@@ -398,7 +398,8 @@ a.booking { display: block; }
 /* WhatsApp chat button, kept clear of the bottom menu */
 .wa-float { position: fixed; right: 0.75rem; bottom: 5.25rem; z-index: 30; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.4rem 1rem; border-radius: 2rem; background: #0b6b4f; color: #fff; font-weight: 600; text-decoration: none; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); }
 .wa-float:hover { background: #09593f; }
-@media (min-width: 52rem) { .wa-float { bottom: 1rem; } }
+/* the same width at which the bottom menu goes away */
+@media (min-width: 861px) { .wa-float { bottom: 1rem; } }
 @media print { .wa-float { display: none; } }
 /* long words in other languages wrap instead of pushing the page sideways */
 h1, h2, h3, h4 { overflow-wrap: anywhere; }
@@ -407,3 +408,77 @@ h1, h2, h3, h4 { overflow-wrap: anywhere; }
 .sums > div { flex-wrap: wrap; }
 .sums dt, .sums dd { min-width: 0; overflow-wrap: anywhere; }
 .sums dd { margin-left: auto; }
+/* Shodash Sanskaar list on the home page */
+.sanskar-list { list-style: none; margin: 0.5rem 0 0; padding: 0; counter-reset: sanskar; display: grid; gap: 0.6rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.sanskar-list li { counter-increment: sanskar; min-width: 0; display: flex; }
+.sanskar { display: flex; flex: 1; align-items: center; gap: 0.65rem; padding: 0.6rem 0.8rem; color: inherit; text-decoration: none; min-height: 3.25rem; }
+.sanskar .num { flex: none; width: 2rem; height: 2rem; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--gold); font-weight: 700; font-size: 0.875rem; }
+.sanskar .num::before { content: counter(sanskar); }
+.sanskar strong { min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
+/* Pujan Vidhi pages */
+.vidhi-draft p { margin: 0.25rem 0 0; }
+.vidhi-card { display: flex; flex-direction: column; gap: 0.4rem; color: inherit; text-decoration: none; }
+.vidhi-table { width: 100%; border-collapse: collapse; }
+.vidhi-table caption { text-align: left; font-weight: 600; padding-bottom: 0.5rem; }
+.vidhi-table th, .vidhi-table td { text-align: left; vertical-align: top; padding: 0.55rem 0.5rem; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.vidhi-table .vidhi-no { width: 3rem; font-weight: 700; }
+.vidhi-materials { columns: 14rem; padding-left: 2rem; }
+.vidhi-materials li { break-inside: avoid; overflow-wrap: anywhere; }
+.vidhi-nav { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
+/* on a phone each activity becomes its own block, with the column name written beside it */
+@media (max-width: 40rem) {
+  .vidhi-table, .vidhi-table tbody, .vidhi-table tr, .vidhi-table td, .vidhi-table caption { display: block; width: auto; }
+  .vidhi-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .vidhi-table tr { border-top: 2px solid var(--gold); padding: 0.4rem 0; }
+  .vidhi-table td { border-top: 0; padding: 0.15rem 0; }
+  .vidhi-table td::before { content: attr(data-label) ": "; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+  .vidhi-table .vidhi-no { width: auto; }
+}
+@media print { .vidhi-table tr { break-inside: avoid; } }
+/* booking report, on screen and on paper */
+.report h1 { font-size: 1.5rem; }
+.report h2 { font-size: 1.15rem; margin: 1.25rem 0 0.4rem; border-bottom: 2px solid var(--gold); padding-bottom: 0.2rem; }
+.report h3 { font-size: 1rem; margin: 0.8rem 0 0.25rem; }
+.report table { width: 100%; border-collapse: collapse; margin: 0.4rem 0 0.75rem; }
+.report th, .report td { border: 1px solid var(--line); padding: 0.35rem 0.5rem; text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.report-facts th { width: 34%; }
+.report-table { min-width: 18rem; }
+.report-edit { margin-bottom: 1rem; }
+@media print {
+  header.top, nav.tabs, .foot, .demo-bar, .lang-bar, .preview-bar, .wa-float, .noprint, .report-page > [role="status"], #skip { display: none !important; }
+  body { background: #fff; color: #000; }
+  .report-sheet { border: 0; box-shadow: none; padding: 0; background: #fff; color: #000; }
+  .report-page { max-width: none; padding: 0; }
+  .report .table-wrap { overflow: visible; border: 0; box-shadow: none; }
+  .report h2, .report h3 { break-after: avoid; }
+  .report tr { break-inside: avoid; }
+  .report .note { border: 1px solid #999; background: #fff; color: #000; }
+  .report th, .report td { border-color: #999; color: #000; }
+}
+/* brand: antique gold, ivory, deep maroon and warm cream */
+.brand small { font-family: Georgia, "Nirmala UI", serif; font-style: italic; color: #f3d993; opacity: 1; }
+.hero .hero-by { margin: 0 0 0.35rem; font-size: 0.875rem; color: #f3e7c9; }
+.hero .hero-tagline { margin: 0 0 1rem; font-family: Georgia, "Nirmala UI", serif; font-style: italic; font-size: 1.2rem; color: #f3d993; }
+.foot { background: var(--head-bg); color: #fbf3dd; text-align: center; padding: 1.75rem 0 1.25rem; }
+.foot p { color: #f1e4c6; max-width: 46rem; margin: 0.4rem auto 0; }
+.foot a { color: #f3d993; }
+.foot-brand .icon { width: 3rem; height: 3rem; color: #e3c778; }
+.foot p.foot-name { font-family: Georgia, "Nirmala UI", serif; font-weight: 700; font-size: 1.6rem; letter-spacing: 0.08em; line-height: 1.3; color: #e9cd7e; margin-top: 0.25rem; }
+.foot p.foot-tagline { font-family: Georgia, "Nirmala UI", serif; font-style: italic; font-size: 1.05rem; color: #fff6e2; margin-top: 0.15rem; }
+.foot p.foot-by { font-size: 0.85rem; letter-spacing: 0.04em; }
+.foot p.foot-about { margin-top: 0.9rem; font-size: 0.95rem; }
+.foot p.foot-note { font-size: 0.8rem; }
+.foot-credit { border-top: 1px solid #b8892b; margin: 1.1rem auto 0; padding-top: 0.75rem; max-width: 46rem; font-size: 0.825rem; }
+.doc-brand { font-family: Georgia, "Nirmala UI", serif; font-style: italic; color: var(--muted); margin: 0 0 0.5rem; }
+.doc-credit { border-top: 1px solid var(--line); margin-top: 1.25rem; padding-top: 0.5rem; font-size: 0.8rem; color: var(--muted); }
+@media (max-width: 860px) {
+  /* the tagline stays under the name on phones too */
+  .brand small { display: block; font-size: 0.75rem; }
+  /* room so the chat button does not cover the credit lines */
+  .foot { padding-bottom: 4.5rem; }
+  .foot p.foot-name { font-size: 1.3rem; letter-spacing: 0.05em; }
+  .hero .hero-tagline { font-size: 1.05rem; }
+}
+@media (max-width: 320px) {
+  .foot p.foot-name { font-size: 1.1rem; letter-spacing: 0.02em; }
+}
